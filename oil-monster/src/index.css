@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Page theme, animations and flip-card rules */
+:root{color-scheme:light dark;--page:light-dark(#e7f6ec,#0d1f17);--pink:light-dark(#14532d,#bbf7d0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);font-family:Nunito,system-ui,sans-serif;overflow-x:clip}
+.phone{color-scheme:light;color:#1c2b22}
+.noscroll::-webkit-scrollbar{display:none}
+.noscroll{scrollbar-width:none}
+@keyframes bob{0%,100%{transform:translateY(0)}
+50%{transform:translateY(-6px)}
+}
+@keyframes bounce{0%{transform:scale(1)}
+25%{transform:scale(1.15,.85)}
+50%{transform:scale(.9,1.12) translateY(-22px)}
+75%{transform:scale(1.05,.95)}
+100%{transform:scale(1)}
+}
+@keyframes scan{0%{top:8%}
+50%{top:88%}
+100%{top:8%}
+}
+@keyframes pop{0%{transform:scale(.2);opacity:0}
+70%{transform:scale(1.12);opacity:1}
+100%{transform:scale(1)}
+}
+@keyframes shrink{0%{transform:scale(1);opacity:1;filter:brightness(1)}
+100%{transform:scale(.3);opacity:0;filter:brightness(3)}
+}
+@keyframes ray{to{transform:rotate(360deg)}
+}
+@keyframes rise{0%{transform:translateY(0);opacity:1}
+100%{transform:translateY(-160px);opacity:0}
+}
+@keyframes slideup{from{transform:translateY(100%)}
+to{transform:translateY(0)}
+}
+@keyframes fadein{from{opacity:0}
+to{opacity:1}
+}
+@keyframes toast{0%{transform:translate(-50%,-30px);opacity:0}
+12%,85%{transform:translate(-50%,0);opacity:1}
+100%{transform:translate(-50%,-30px);opacity:0}
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}
+50%{box-shadow:0 0 0 12px rgba(16,185,129,0)}
+}
+.bob{animation:bob 2.6s ease-in-out infinite}
+.bounce{animation:bounce .7s ease}
+.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+.shrink{animation:shrink .9s ease-in both}
+.sheet{animation:slideup .32s cubic-bezier(.2,.9,.3,1)}
+.fade{animation:fadein .2s ease}
+.fab{animation:pulse 2.2s infinite}
+.flip{perspective:900px}
+.flip-in{transition:transform .55s;transform-style:preserve-3d;display:grid}
+.flip-in.on{transform:rotateY(180deg)}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{transform:rotateY(180deg)}
+button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}
+}
+

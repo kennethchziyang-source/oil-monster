@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oil Monster</title>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{display:['Fredoka','system-ui','sans-serif'],sans:['Nunito','system-ui','sans-serif']}}}}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#e7f6ec,#0d1f17);--pink:light-dark(#14532d,#bbf7d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);font-family:Nunito,system-ui,sans-serif;overflow-x:clip}
+.phone{color-scheme:light;color:#1c2b22}
+.noscroll::-webkit-scrollbar{display:none}.noscroll{scrollbar-width:none}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes bounce{0%{transform:scale(1)}25%{transform:scale(1.15,.85)}50%{transform:scale(.9,1.12) translateY(-22px)}75%{transform:scale(1.05,.95)}100%{transform:scale(1)}}
+@keyframes scan{0%{top:8%}50%{top:88%}100%{top:8%}}
+@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes shrink{0%{transform:scale(1);opacity:1;filter:brightness(1)}100%{transform:scale(.3);opacity:0;filter:brightness(3)}}
+@keyframes ray{to{transform:rotate(360deg)}}
+@keyframes rise{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-160px);opacity:0}}
+@keyframes slideup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes toast{0%{transform:translate(-50%,-30px);opacity:0}12%,85%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-30px);opacity:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}50%{box-shadow:0 0 0 12px rgba(16,185,129,0)}}
+.bob{animation:bob 2.6s ease-in-out infinite}.bounce{animation:bounce .7s ease}
+.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}.shrink{animation:shrink .9s ease-in both}
+.sheet{animation:slideup .32s cubic-bezier(.2,.9,.3,1)}.fade{animation:fadein .2s ease}
+.fab{animation:pulse 2.2s infinite}
+.flip{perspective:900px}.flip-in{transition:transform .55s;transform-style:preserve-3d;display:grid}.flip-in.on{transform:rotateY(180deg)}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}.back{transform:rotateY(180deg)}
+button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="min-h-[100dvh] flex flex-col items-center justify-center sm:py-6">
+  <p class="hidden sm:block font-display text-[15px] mb-3" style="color:var(--pink)">Oil Monster · hackathon prototype · sample data, no backend</p>
+  <div id="root" class="w-full sm:w-[400px]">
+    <div class="phone bg-[#f5fbf6] h-[100dvh] sm:h-[min(820px,calc(100dvh-96px))] sm:min-h-[560px] sm:rounded-[40px] flex items-center justify-center font-display text-emerald-700 text-xl">Loading Oil Monster…</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>window.react = window.React;</script>
+<script src="https://unpkg.com/lucide-react@0.460.0/dist/umd/lucide-react.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo, useId } = React;
+const {
+  Droplet, Droplets, Flame, MapPin, Trophy, Gift, BookOpen, House, QrCode, ScanLine, X, Check, CircleCheck,
+  ShieldCheck, Cpu, Wifi, Sparkles, Leaf, Waves, Fuel, Clock, Navigation, ChevronRight, ChevronDown, Award,
+  Coffee, ShoppingBasket, TreePine, SprayCan, Crown, Zap, Users, Globe, Lock, Lightbulb, Recycle, Factory,
+  Thermometer, Filter, Package, Ticket, Star, Medal, Camera, Eye, EyeOff, LogOut, ImagePlus, TriangleAlert, OctagonX,
+  Mail, KeyRound, User, RotateCcw, Microscope, ScanSearch, Ban
+} = window.LucideReact;
+
+/* ---------------- Data ---------------- */
+const STAGES = [
+  { name: 'Tiny Oil Drop',        min: 0,    color: '#fcd34d', dark: '#d97706', size: 118 },
+  { name: 'Grease Gremlin',       min: 100,  color: '#fbbf24', dark: '#b45309', size: 136 },
+  { name: 'Fryer Fiend',          min: 250,  color: '#f59e0b', dark: '#9a3412', size: 154 },
+  { name: 'Bio-Slime Buddy',      min: 500,  color: '#a3e635', dark: '#4d7c0f', size: 172 },
+  { name: 'Eco-Fuel Golem',       min: 900,  color: '#34d399', dark: '#047857', size: 190 },
+  { name: 'Biodiesel Leviathan',  min: 1500, color: '#10b981', dark: '#065f46', size: 208 },
+];
+const stageOf = p => { let i = 0; STAGES.forEach((s, k) => { if (p >= s.min) i = k; }); return i; };
+
+const MOODS = [
+  { min: 0, label: 'Hungry',   face: 'sad',   tip: 'Feed me some oil to start a streak!' },
+  { min: 1, label: 'Content',  face: 'ok',    tip: 'A streak is brewing.' },
+  { min: 3, label: 'Happy',    face: 'happy', tip: 'Loving the regular snacks!' },
+  { min: 7, label: 'Ecstatic', face: 'wow',   tip: 'Unstoppable recycling energy!' },
+];
+const moodOf = s => MOODS.reduce((m, x) => (s >= x.min ? x : m), MOODS[0]);
+
+const FACTS = [
+  'One litre of used cooking oil can be refined into roughly 0.9 L of biodiesel.',
+  'Biodiesel made from used cooking oil cuts lifecycle CO₂ emissions by around 80% compared with fossil diesel.',
+  'Fatbergs form when cooled oil binds with wet wipes and food scraps inside sewer pipes.',
+  'Oil poured into drains can reach rivers, where it forms a film that starves fish of oxygen.',
+  'Used cooking oil can become soap through saponification: oil plus lye equals cleaner hands.',
+  'Let oil cool fully before bottling it. Hot oil can warp plastic containers.',
+  'Straining out crumbs keeps your oil from going rancid while you collect it.',
+  'Some airlines already fly on sustainable aviation fuel made partly from used cooking oil.',
+];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+const LOCATIONS = [
+  { id: 'gel', name: 'Gelugor Smart Kiosk', area: 'Gelugor', address: 'Jalan Sungai Dua, beside the community hall', km: 0.8, hours: '7:00 AM – 10:00 PM', open: true, cap: 42, x: 46, y: 58,
+    types: ['Palm oil', 'Vegetable oil', 'Deep-fry oil'], path: 'Biodiesel', learn: 'Oil from this kiosk is pumped into a sealed tanker every Thursday and taken to a refinery in Prai, where it is filtered, de-watered and transesterified into B100 biodiesel for lorries.' },
+  { id: 'bay', name: 'Bayan Lepas Eco Hub', area: 'Bayan Lepas', address: 'Persiaran Bayan Indah, ground floor car park', km: 2.6, hours: 'Open 24 hours', open: true, cap: 78, x: 30, y: 82,
+    types: ['Vegetable oil', 'Deep-fry oil', 'Ghee'], path: 'Aviation fuel', learn: 'This hub supplies a pilot programme that blends treated cooking oil into sustainable aviation fuel. Every 10 L here offsets a short taxi run of a regional jet.' },
+  { id: 'jel', name: 'Jelutong Market Kiosk', area: 'Jelutong', address: 'Jalan Jelutong, next to the wet market entrance', km: 3.4, hours: '6:00 AM – 8:00 PM', open: true, cap: 95, x: 62, y: 38,
+    types: ['Palm oil', 'Deep-fry oil'], path: 'Soap', learn: 'Hawker oil from this market goes to a local social enterprise that turns it into laundry and dish soap, sold back at the market stalls.' },
+  { id: 'air', name: 'Air Itam Community Centre', area: 'Air Itam', address: 'Jalan Air Itam, community centre lobby', km: 5.1, hours: '8:00 AM – 6:00 PM', open: false, cap: 20, x: 22, y: 34,
+    types: ['Vegetable oil', 'Palm oil', 'Coconut oil'], path: 'Biodiesel', learn: 'Collected weekly and merged with Gelugor’s load before going to the Prai refinery. Coconut oil is accepted here as long as it is strained.' },
+  { id: 'gt', name: 'George Town Heritage Kiosk', area: 'George Town', address: 'Lebuh Chulia, opposite the bus stop', km: 6.3, hours: '9:00 AM – 11:00 PM', open: true, cap: 55, x: 70, y: 14,
+    types: ['Vegetable oil', 'Deep-fry oil', 'Sesame oil'], path: 'Bio-candles', learn: 'A slice of this kiosk’s oil becomes bio-candles for heritage-street festivals; the rest heads to biodiesel.' },
+  { id: 'tt', name: 'Tanjung Tokong Mall Kiosk', area: 'Tanjung Tokong', address: 'Lower ground floor, near the supermarket', km: 8.9, hours: '10:00 AM – 10:00 PM', open: true, cap: 63, x: 44, y: 10,
+    types: ['Vegetable oil', 'Palm oil'], path: 'Biodiesel', learn: 'The mall’s food court and shoppers share this kiosk. Its oil fuels the mall’s own backup generators after refining.' },
+];
+
+const TIPS = {
+  gel: 'Tip: a funnel and an old soy-sauce bottle make the tidiest oil container.',
+  bay: 'Tip: keep your oil container in a cool cupboard, away from sunlight.',
+  jel: 'Tip: never mix in water or soup; the kiosk sensor will grade it lower.',
+  air: 'Tip: coconut oil solidifies when cool, so warm it slightly before pouring.',
+  gt:  'Tip: strain through a cloth or coffee filter to remove crumbs.',
+  tt:  'Tip: wipe greasy pans with paper before washing to keep oil out of drains.',
+};
+
+const INITIAL_DONATIONS = [
+  { id: 'd5', date: '2026-12-18', loc: 'gel', liters: 3.2, points: 79, grade: 'A' },
+  { id: 'd4', date: '2026-12-17', loc: 'jel', liters: 2.5, points: 55, grade: 'B' },
+  { id: 'd3', date: '2026-12-16', loc: 'gel', liters: 4.1, points: 97, grade: 'A' },
+  { id: 'd2', date: '2026-12-15', loc: 'bay', liters: 2.8, points: 66, grade: 'A' },
+  { id: 'd1', date: '2026-12-10', loc: 'gt',  liters: 3.0, points: 70, grade: 'A' },
+];
+
+const PEOPLE = {
+  neighborhood: [
+    { name: 'Aina R.',     liters: 34.5, points: 812, hue: '#f472b6' },
+    { name: 'Wei Jie T.',  liters: 29.0, points: 690, hue: '#60a5fa' },
+    { name: 'Priya S.',    liters: 23.8, points: 540, hue: '#a78bfa' },
+    { name: 'Hafiz M.',    liters: 20.1, points: 468, hue: '#fb923c' },
+    { name: 'Mei Ling K.', liters: 16.4, points: 372, hue: '#2dd4bf' },
+    { name: 'Arjun N.',    liters: 9.2,  points: 205, hue: '#facc15' },
+    { name: 'Siti Z.',     liters: 4.0,  points: 88,  hue: '#f87171' },
+  ],
+  city: [
+    { name: 'Kopitiam Lim',  liters: 140.2, points: 2980, hue: '#f97316' },
+    { name: 'Nurul H.',      liters: 77.6,  points: 1720, hue: '#ec4899' },
+    { name: 'Daniel L.',     liters: 58.3,  points: 1265, hue: '#3b82f6' },
+    { name: 'Aina R.',       liters: 34.5,  points: 812,  hue: '#f472b6' },
+    { name: 'Wei Jie T.',    liters: 29.0,  points: 690,  hue: '#60a5fa' },
+    { name: 'Ravi K.',       liters: 27.1,  points: 610,  hue: '#22c55e' },
+    { name: 'Priya S.',      liters: 23.8,  points: 540,  hue: '#a78bfa' },
+    { name: 'Hafiz M.',      liters: 20.1,  points: 468,  hue: '#fb923c' },
+    { name: 'Chong Y.',      liters: 12.9,  points: 301,  hue: '#14b8a6' },
+  ],
+};
+
+const REWARDS = [
+  { id: 'kopi',   name: 'Free kopi or teh',          desc: 'Any size, at partner kopitiams.',        cost: 150, icon: Coffee,         tint: 'bg-amber-100 text-amber-700' },
+  { id: 'jug',    name: 'Oil-collection jug',        desc: '2 L, with a built-in strainer.',           cost: 180, icon: Package,        tint: 'bg-sky-100 text-sky-700' },
+  { id: 'soap',   name: 'Recycled-oil dish soap',    desc: '500 ml, made from kiosk oil.',           cost: 220, icon: SprayCan,       tint: 'bg-lime-100 text-lime-700' },
+  { id: 'rm5',    name: 'RM5 grocery voucher',       desc: 'Valid at partner grocers.',              cost: 300, icon: ShoppingBasket, tint: 'bg-emerald-100 text-emerald-700' },
+  { id: 'tree',   name: 'Plant a mangrove',          desc: 'Planted along the coast in your name.', cost: 400, icon: TreePine,       tint: 'bg-green-100 text-green-700' },
+  { id: 'rm10',   name: 'RM10 grocery voucher',      desc: 'Valid at partner grocers.',              cost: 550, icon: Ticket,         tint: 'bg-orange-100 text-orange-700' },
+];
+
+const QUIZ = [
+  { q: 'What is the best way to get rid of used cooking oil?',
+    a: ['Pour it down the sink with hot water', 'Cool, strain, bottle it and drop it at a kiosk', 'Flush it down the toilet', 'Pour it onto garden soil'], c: 1,
+    why: 'Cooled, strained, sealed oil is clean feedstock for recyclers. Hot water only moves the clog further down the pipe.' },
+  { q: 'What forms when fat and oil build up in sewers?',
+    a: ['An oil reef', 'A grease geyser', 'A fatberg', 'A slime dam'], c: 2,
+    why: 'Fatbergs are rock-hard masses of fat, wipes and debris. Some have weighed as much as a blue whale.' },
+  { q: 'Recycled cooking oil can be turned into…',
+    a: ['Biodiesel and soap', 'Fresh cooking oil for restaurants', 'Drinking water', 'Plastic bags'], c: 0,
+    why: 'Refineries turn it into biodiesel and aviation fuel, and soap makers saponify it.' },
+];
+
+const LEARN = [
+  { id: 'drain', icon: Waves, tint: 'from-sky-400 to-cyan-500', title: 'Why not down the drain?', hook: 'Tap to see what happens underground.',
+    back: ['Warm oil looks harmless but cools and hardens inside pipes.', 'It binds with wipes and food into fatbergs that block sewers.', 'Blockages cause overflows, foul smells and costly pipe repairs.', 'Oil that escapes coats rivers and suffocates aquatic life.'] },
+  { id: 'fuel', icon: Factory, tint: 'from-amber-400 to-orange-500', title: 'From frying pan to fuel tank', hook: 'Tap to follow the oil’s journey.',
+    back: ['Kiosk oil is collected and filtered to remove food bits and water.', 'Transesterification reacts it with methanol to make biodiesel.', 'The by-product, glycerine, is used in soaps and cosmetics.', 'Some oil skips the refinery and becomes soap directly.'] },
+];
+const STEPS = [
+  { icon: Thermometer, t: 'Cool it down', d: 'Leave the oil in the pan until it reaches room temperature, at least 1–2 hours.' },
+  { icon: Filter,      t: 'Strain it',    d: 'Pour through a fine sieve, cloth or coffee filter to catch crumbs and batter.' },
+  { icon: Package,     t: 'Store it sealed', d: 'Use a clean, dry bottle with a tight cap. Keep water and soup out.' },
+  { icon: MapPin,      t: 'Drop it off',  d: 'Bring it to a Smart Kiosk once the bottle is full, and scan the QR to earn points.' },
+];
+
+const IMPACT = { water: 1000, biodiesel: 0.9, co2: 2.4 };
+
+const DEFAULT = {
+  authed: false, user: null, tab: 'home', lifetime: 455, spendable: 455, liters: 21.5, streak: 4,
+  donations: INITIAL_DONATIONS, redeemed: [], quiz: null,
+};
+
+/* ---------------- Helpers ---------------- */
+const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+const todayStr = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
+const locById = id => LOCATIONS.find(l => l.id === id);
+const rankIn = (board, pts) => PEOPLE[board].filter(p => p.points > pts).length + 1;
+const makeCode = () => 'OM-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+
+/* ---------------- Monster ---------------- */
+function Monster({ stage, mood = 'happy', size }) {
+  const uid = useId().replace(/:/g, '');
+  const S = STAGES[stage];
+  const W = size || S.size;
+  const eyeY = [124, 124, 124, 114, 110, 104][stage];
+  const eyeDx = [18, 21, 22, 26, 26, 30][stage];
+  const eyeR = [11, 12, 12, 13, 13, 15][stage];
+  const mY = eyeY + 28;
+  const body = 'url(#b' + uid + ')';
+  const mouth = {
+    sad:   <path d={`M${88} ${mY + 6} Q100 ${mY - 4} ${112} ${mY + 6}`} stroke="#3b1d0a" strokeWidth="4" fill="none" strokeLinecap="round" />,
+    ok:    <path d={`M${88} ${mY} Q100 ${mY + 6} ${112} ${mY}`} stroke="#3b1d0a" strokeWidth="4" fill="none" strokeLinecap="round" />,
+    happy: <path d={`M${84} ${mY - 2} Q100 ${mY + 16} ${116} ${mY - 2}`} stroke="#3b1d0a" strokeWidth="4" fill="none" strokeLinecap="round" />,
+    wow:   <g><path d={`M${82} ${mY - 4} Q100 ${mY + 24} ${118} ${mY - 4}Z`} fill="#3b1d0a" /><path d={`M${92} ${mY + 8} Q100 ${mY + 15} ${108} ${mY + 8}`} fill="#f87171" /></g>,
+  }[mood];
+  return (
+    <svg viewBox="0 0 200 200" width={W} height={W} aria-label={S.name} role="img" style={{ overflow: 'visible' }}>
+      <defs>
+        <radialGradient id={'b' + uid} cx="38%" cy="34%" r="75%">
+          <stop offset="0" stopColor="#fff" stopOpacity=".7" />
+          <stop offset=".32" stopColor={S.color} />
+          <stop offset="1" stopColor={S.dark} />
+        </radialGradient>
+        <radialGradient id={'g' + uid}>
+          <stop offset="0" stopColor="#fde68a" stopOpacity=".9" />
+          <stop offset=".6" stopColor="#6ee7b7" stopOpacity=".35" />
+          <stop offset="1" stopColor="#6ee7b7" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {stage === 5 && <circle cx="100" cy="112" r="100" fill={'url(#g' + uid + ')'} />}
+      <ellipse cx="100" cy="190" rx={[34, 40, 46, 62, 62, 76][stage]} ry="7" fill="#000" opacity=".12" />
+
+      {/* stage-specific back pieces */}
+      {stage === 1 && <g fill={S.dark}><path d="M46 120 L22 100 L50 106Z" /><path d="M154 120 L178 100 L150 106Z" /></g>}
+      {stage === 2 && <g><path d="M78 62 C70 40 92 38 88 18 C104 30 104 46 100 54 C108 44 118 46 116 30 C130 48 124 66 112 72Z" fill="#ef4444" /><path d="M88 66 C86 54 96 50 96 40 C104 50 106 60 102 68Z" fill="#fde047" /></g>}
+      {stage === 4 && <g fill={S.dark}><ellipse cx="34" cy="128" rx="18" ry="28" /><ellipse cx="166" cy="128" rx="18" ry="28" /><circle cx="30" cy="158" r="12" /><circle cx="170" cy="158" r="12" /></g>}
+      {stage === 5 && <g fill={S.dark}><path d="M26 120 L-6 92 L4 136 L26 146Z" /><path d="M174 120 L206 92 L196 136 L174 146Z" /><path d="M150 178 C176 186 192 170 196 156 C182 166 168 168 156 164Z" /></g>}
+
+      {/* body */}
+      {stage <= 2 && (
+        <path fill={body} d={stage === 0
+          ? 'M100 52 C120 84 144 106 144 136 C144 164 124 182 100 182 C76 182 56 164 56 136 C56 106 80 84 100 52Z'
+          : 'M100 56 C128 84 156 106 156 138 C156 166 132 184 100 184 C68 184 44 166 44 138 C44 106 72 84 100 56Z'} />
+      )}
+      {stage === 3 && (
+        <g fill={body}>
+          <path d="M32 160 C24 118 54 70 100 70 C146 70 176 118 168 160 C164 178 146 184 100 184 C54 184 36 178 32 160Z" />
+          <path d="M50 176 C50 190 62 192 62 178Z" /><path d="M136 178 C136 194 150 194 148 176Z" /><path d="M96 182 C96 196 106 196 106 182Z" />
+        </g>
+      )}
+      {stage === 4 && (
+        <g>
+          <rect x="42" y="62" width="116" height="122" rx="44" fill={body} />
+          <g fill={S.dark} opacity=".35"><path d="M54 92 L70 84 L76 100 L60 106Z" /><path d="M134 150 L150 142 L150 162 L136 164Z" /><path d="M126 76 L142 82 L136 94Z" /></g>
+          <path d="M100 152 C108 162 112 168 112 172 A12 12 0 0 1 88 172 C88 168 92 162 100 152Z" fill="#fde047" stroke="#b45309" strokeWidth="2" />
+        </g>
+      )}
+      {stage === 5 && (
+        <g>
+          <path fill={body} d="M22 150 C16 100 52 52 100 52 C148 52 184 100 178 150 C174 176 150 188 100 188 C50 188 26 176 22 150Z" />
+          <path d="M70 160 C80 172 120 172 130 160" stroke="#fff" strokeOpacity=".35" strokeWidth="5" fill="none" strokeLinecap="round" />
+        </g>
+      )}
+
+      {/* stage-specific front pieces */}
+      {stage === 1 && <g fill="#fff7ed"><path d="M74 86 L66 62 L84 78Z" /><path d="M126 86 L134 62 L116 78Z" /></g>}
+      {stage === 2 && <g fill="#fff" opacity=".55"><circle cx="66" cy="150" r="5" /><circle cx="136" cy="162" r="4" /><circle cx="128" cy="140" r="3" /></g>}
+      {(stage === 3 || stage === 4) && (
+        <g transform={stage === 3 ? 'translate(0,0)' : 'translate(0,-6)'}>
+          <path d={`M100 ${stage === 3 ? 72 : 66} C100 60 102 52 104 46`} stroke="#3f6212" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M104 48 C112 34 130 34 134 40 C126 50 112 54 104 48Z" fill="#22c55e" />
+          <path d="M103 52 C94 40 78 42 74 48 C82 56 96 58 103 52Z" fill="#4ade80" />
+        </g>
+      )}
+      {stage === 5 && (
+        <g>
+          <path d="M66 58 L60 22 L80 40 L100 14 L120 40 L140 22 L134 58Z" fill="#facc15" stroke="#a16207" strokeWidth="3" strokeLinejoin="round" />
+          <circle cx="100" cy="40" r="5" fill="#ef4444" /><circle cx="76" cy="48" r="4" fill="#38bdf8" /><circle cx="124" cy="48" r="4" fill="#38bdf8" />
+          <g fill="#fef08a"><path d="M24 60 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4Z" /><path d="M176 52 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3Z" /><path d="M184 168 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3Z" /></g>
+        </g>
+      )}
+
+      {/* face */}
+      <g>
+        {[-1, 1].map(s => (
+          <g key={s}>
+            <circle cx={100 + s * eyeDx} cy={eyeY} r={eyeR} fill="#fff" />
+            <circle cx={100 + s * eyeDx + 2} cy={eyeY + 2} r={eyeR * 0.55} fill="#1f1308" />
+            <circle cx={100 + s * eyeDx + 4} cy={eyeY - 1} r={eyeR * 0.2} fill="#fff" />
+          </g>
+        ))}
+        {stage === 2 && <g stroke="#3b1d0a" strokeWidth="4" strokeLinecap="round"><path d={`M${74} ${eyeY - 16} L${90} ${eyeY - 10}`} /><path d={`M${126} ${eyeY - 16} L${110} ${eyeY - 10}`} /></g>}
+        <ellipse cx={100 - eyeDx - 10} cy={eyeY + 18} rx="8" ry="5" fill="#fb7185" opacity=".45" />
+        <ellipse cx={100 + eyeDx + 10} cy={eyeY + 18} rx="8" ry="5" fill="#fb7185" opacity=".45" />
+        {mouth}
+        {stage === 1 && mood !== 'sad' && <path d={`M95 ${mY + 2} l3 6 l3 -6Z`} fill="#fff" />}
+      </g>
+    </svg>
+  );
+}
+
+function StageBadge({ stage, small }) {
+  const S = STAGES[stage];
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full font-bold ${small ? 'text-[11px] px-2 py-0.5' : 'text-xs px-2.5 py-1'}`}
+      style={{ background: S.color + '33', color: S.dark }}>
+      {stage === 5 ? <Crown size={small ? 11 : 13} /> : <Droplet size={small ? 11 : 13} />} {small ? `Lv${stage + 1}` : `Stage ${stage + 1} · ${S.name}`}
+    </span>
+  );
+}
+
+/* ---------------- Shared UI ---------------- */
+function Sheet({ onClose, children, label }) {
+  useEffect(() => {
+    const k = e => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="absolute inset-0 z-40 flex items-end" role="dialog" aria-label={label}>
+      <div className="absolute inset-0 bg-emerald-950/45 fade" onClick={onClose} />
+      <div className="sheet relative w-full max-h-[88%] overflow-y-auto noscroll bg-white rounded-t-[28px] p-5 pb-7 shadow-2xl">
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200" />
+        <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 h-11 w-11 grid place-items-center rounded-full text-slate-500 hover:bg-slate-100"><X size={20} /></button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Card({ className = '', children, ...p }) {
+  return <div className={`bg-white rounded-3xl shadow-[0_2px_14px_rgba(16,80,50,.07)] ${className}`} {...p}>{children}</div>;
+}
+
+function Header({ title, sub, right }) {
+  return (
+    <div className="flex items-end justify-between px-5 pt-5 pb-3">
+      <div>
+        <h1 className="font-display text-[28px] leading-tight font-semibold text-emerald-950">{title}</h1>
+        {sub && <p className="text-sm text-slate-500 font-semibold">{sub}</p>}
+      </div>
+      {right}
+    </div>
+  );
+}
+
+/* ---------------- Dashboard ---------------- */
+function Dashboard({ s, openScan, openCheck, openDonation, logout }) {
+  const stage = stageOf(s.lifetime);
+  const S = STAGES[stage], next = STAGES[stage + 1];
+  const pct = next ? Math.min(100, ((s.lifetime - S.min) / (next.min - S.min)) * 100) : 100;
+  const mood = moodOf(s.streak);
+  const [bouncing, setBouncing] = useState(false);
+  const [fact, setFact] = useState(null);
+  const timer = useRef();
+  const poke = () => {
+    setBouncing(false); requestAnimationFrame(() => setBouncing(true));
+    setFact(pick(FACTS));
+    clearTimeout(timer.current); timer.current = setTimeout(() => setFact(null), 5000);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+
+  return (
+    <div className="pb-28">
+      <div className="flex items-center justify-between gap-2 px-5 pt-4">
+        <span className="flex items-center gap-2 text-sm font-extrabold text-emerald-800">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-600 text-white">{(s.user?.name || 'R').slice(0, 1).toUpperCase()}</span>
+          {s.user?.name || 'Recycler'}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="flex items-center gap-1.5 rounded-full bg-amber-100 text-amber-800 px-3 py-1.5 font-extrabold text-sm" title="Day streak"><Flame size={16} className="text-orange-500" />{s.streak}</span>
+          <button onClick={logout} className="flex min-h-[40px] items-center gap-1 rounded-full bg-white px-3 text-xs font-extrabold text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-red-600"><LogOut size={15} />Log out</button>
+        </div>
+      </div>
+      <Header title={`${greet}, ${(s.user?.name || 'Recycler').split(' ')[0]}!`} sub="Your monster is waiting for a snack." />
+
+      {/* Monster card */}
+      <div className="px-4">
+        <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-b from-emerald-500 to-emerald-700 text-white p-4 pt-3 shadow-lg">
+          <div className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10" />
+          <div className="absolute -left-14 bottom-8 h-36 w-36 rounded-full bg-amber-300/20" />
+          <div className="relative flex items-center justify-between">
+            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">Feed the Monster</span>
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-emerald-700">Stage {stage + 1}/6</span>
+          </div>
+          <button onClick={poke} aria-label="Poke your Oil Monster for an eco fact"
+            className="relative mx-auto mt-1 flex h-[232px] w-full items-end justify-center rounded-3xl">
+            <div className={bouncing ? 'bounce' : 'bob'} onAnimationEnd={() => setBouncing(false)}>
+              <Monster stage={stage} mood={mood.face} />
+            </div>
+            {fact && (
+              <div className="pop absolute left-1 right-1 top-0 rounded-2xl bg-white text-emerald-950 p-3 text-left text-[13px] font-bold shadow-xl">
+                <span className="flex items-center gap-1 text-amber-600 text-xs mb-0.5"><Lightbulb size={14} />Eco fact</span>{fact}
+              </div>
+            )}
+          </button>
+          <p className="text-center font-display text-2xl font-semibold mt-1">{S.name}</p>
+          <p className="text-center text-xs text-emerald-100 font-semibold">Tap me for an eco fact!</p>
+          <div className="mt-3">
+            <div className="flex justify-between text-xs font-bold text-emerald-50 mb-1.5">
+              <span>{s.lifetime} lifetime pts</span>
+              <span>{next ? `${next.min - s.lifetime} pts to ${next.name}` : 'Max evolution reached'}</span>
+            </div>
+            <div className="h-3.5 rounded-full bg-emerald-900/40 overflow-hidden">
+              <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-yellow-200 transition-all duration-700" style={{ width: pct + '%' }} />
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-2 rounded-2xl bg-white/15 px-3 py-2">
+            <span className="text-xs font-bold text-emerald-100">Monster mood</span>
+            <span className="font-display text-base font-semibold">{mood.label}</span>
+            <span className="ml-auto text-xs text-emerald-50 text-right">{mood.tip}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Scan CTA */}
+      <div className="px-4 mt-4">
+        <button onClick={openScan} className="w-full flex items-center gap-3 rounded-3xl bg-amber-400 hover:bg-amber-300 active:scale-[.98] transition text-amber-950 p-4 shadow-md">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/60"><QrCode size={26} /></span>
+          <span className="text-left">
+            <span className="block font-display text-xl font-semibold leading-tight">Scan Kiosk QR</span>
+            <span className="block text-[13px] font-semibold opacity-80">Log a drop-off and feed your monster</span>
+          </span>
+          <ChevronRight className="ml-auto" />
+        </button>
+        <button onClick={openCheck} className="mt-2.5 w-full flex items-center gap-3 rounded-3xl bg-white hover:bg-emerald-50 active:scale-[.98] transition p-4 shadow-[0_2px_14px_rgba(16,80,50,.07)] ring-1 ring-emerald-100">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-100 text-emerald-700"><Sparkles size={24} /></span>
+          <span className="text-left">
+            <span className="block font-display text-lg font-semibold leading-tight text-emerald-950">AI Oil Check</span>
+            <span className="block text-[13px] font-semibold text-slate-500">Is my oil donatable? Check before you go.</span>
+          </span>
+          <ChevronRight className="ml-auto text-slate-300" />
+        </button>
+      </div>
+
+      {/* Hero stats */}
+      <div className="grid grid-cols-3 gap-2.5 px-4 mt-4">
+        {[
+          { icon: Droplets, v: s.liters.toFixed(1), u: 'L recycled', c: 'text-amber-500' },
+          { icon: Flame, v: s.streak, u: 'day streak', c: 'text-orange-500' },
+          { icon: Star, v: s.spendable, u: 'points', c: 'text-emerald-600' },
+        ].map(x => (
+          <Card key={x.u} className="p-3 text-center">
+            <x.icon size={20} className={`mx-auto ${x.c}`} />
+            <p className="font-display text-2xl font-semibold text-emerald-950 mt-1">{x.v}</p>
+            <p className="text-[11px] font-bold text-slate-500">{x.u}</p>
+          </Card>
+        ))}
+      </div>
+
+      {/* Impact */}
+      <div className="px-4 mt-4">
+        <Card className="p-4">
+          <h2 className="font-display text-lg font-semibold text-emerald-950">Your real-world impact</h2>
+          <div className="mt-3 space-y-3">
+            {[
+              { icon: Waves, label: 'Water protected', v: (s.liters * IMPACT.water).toLocaleString('en-MY', { maximumFractionDigits: 0 }), u: 'L', c: 'bg-sky-100 text-sky-600' },
+              { icon: Fuel, label: 'Biodiesel produced', v: (s.liters * IMPACT.biodiesel).toFixed(1), u: 'L', c: 'bg-amber-100 text-amber-600' },
+              { icon: Leaf, label: 'CO₂ avoided', v: (s.liters * IMPACT.co2).toFixed(1), u: 'kg', c: 'bg-emerald-100 text-emerald-600' },
+            ].map(x => (
+              <div key={x.label} className="flex items-center gap-3">
+                <span className={`grid h-10 w-10 place-items-center rounded-2xl ${x.c}`}><x.icon size={20} /></span>
+                <span className="text-sm font-bold text-slate-600">{x.label}</span>
+                <span className="ml-auto font-display text-xl font-semibold text-emerald-950">{x.v} <span className="text-sm text-slate-400">{x.u}</span></span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-slate-400">Estimates: 1 L oil can foul ~1,000 L water; ~0.9 L biodiesel and ~2.4 kg CO₂ saved per litre.</p>
+        </Card>
+      </div>
+
+      {/* Recent donations */}
+      <div className="px-4 mt-4">
+        <h2 className="font-display text-lg font-semibold text-emerald-950 px-1 mb-2">Recent donations</h2>
+        <Card className="divide-y divide-slate-100 overflow-hidden">
+          {s.donations.slice(0, 6).map(d => {
+            const L = locById(d.loc);
+            return (
+              <button key={d.id} onClick={() => openDonation(d)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-emerald-50/60 min-h-[60px]">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-100 text-amber-600"><Droplet size={18} /></span>
+                <span className="flex-1">
+                  <span className="block text-sm font-extrabold text-emerald-950">{L.name}</span>
+                  <span className="block text-xs text-slate-500 font-semibold">{fmtDate(d.date)} · {d.liters.toFixed(1)} L · Grade {d.grade}</span>
+                </span>
+                <span className="font-display text-base font-semibold text-emerald-600">+{d.points}</span>
+                <ChevronRight size={16} className="text-slate-300" />
+              </button>
+            );
+          })}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Locations ---------------- */
+function Locations({ openLoc, selected }) {
+  const capTone = c => c >= 90 ? ['Almost full', 'bg-red-100 text-red-700', 'bg-red-500'] : c >= 70 ? ['Filling up', 'bg-amber-100 text-amber-700', 'bg-amber-500'] : ['Plenty of space', 'bg-emerald-100 text-emerald-700', 'bg-emerald-500'];
+  return (
+    <div className="pb-28">
+      <Header title="Drop-off kiosks" sub="Six Smart Oil Kiosks near Gelugor." />
+      <div className="px-4">
+        <div className="relative h-[250px] rounded-[28px] overflow-hidden shadow-md bg-[#d9f0dc]">
+          <svg viewBox="0 0 360 250" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+            <path d="M260 0 H360 V250 H300 C280 200 300 150 286 110 C276 80 250 60 260 0Z" fill="#9fd8ef" />
+            <path d="M300 250 C286 210 310 160 296 120" stroke="#bfe6f5" strokeWidth="6" fill="none" />
+            <ellipse cx="90" cy="70" rx="60" ry="34" fill="#bfe5b5" />
+            <ellipse cx="200" cy="200" rx="46" ry="26" fill="#bfe5b5" />
+            <g stroke="#fff" strokeWidth="9" fill="none" strokeLinecap="round">
+              <path d="M0 150 C80 140 160 170 280 120" /><path d="M150 0 C160 80 140 160 170 250" /><path d="M20 250 C60 190 90 120 70 0" />
+            </g>
+            <g stroke="#fde68a" strokeWidth="3" fill="none" strokeDasharray="8 8"><path d="M0 150 C80 140 160 170 280 120" /></g>
+          </svg>
+          <div className="absolute left-[46%] top-[66%] -translate-x-1/2 -translate-y-1/2">
+            <span className="block h-4 w-4 rounded-full bg-sky-500 ring-4 ring-sky-200" title="You are here" />
+          </div>
+          {LOCATIONS.map(l => {
+            const on = selected === l.id;
+            return (
+              <button key={l.id} onClick={() => openLoc(l)} aria-label={l.name}
+                className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center"
+                style={{ left: l.x + '%', top: (l.y + 12) + '%' }}>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold shadow mb-0.5 whitespace-nowrap ${on ? 'bg-emerald-700 text-white' : 'bg-white text-emerald-900'}`}>{l.area}</span>
+                <MapPin size={on ? 34 : 28} className={l.cap >= 90 ? 'text-red-500' : l.open ? 'text-emerald-600' : 'text-slate-400'} fill="#fff" strokeWidth={2.4} />
+              </button>
+            );
+          })}
+          <span className="absolute bottom-2 left-3 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-bold text-slate-600">Illustrative map · sample kiosks</span>
+        </div>
+      </div>
+      <div className="px-4 mt-4 space-y-2.5">
+        {LOCATIONS.map(l => {
+          const [txt, tone, bar] = capTone(l.cap);
+          return (
+            <button key={l.id} onClick={() => openLoc(l)} className="w-full text-left">
+              <Card className={`p-4 hover:ring-2 hover:ring-emerald-300 transition ${selected === l.id ? 'ring-2 ring-emerald-500' : ''}`}>
+                <div className="flex items-start gap-3">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-700"><Recycle size={22} /></span>
+                  <div className="flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-extrabold text-emerald-950 leading-tight">{l.name}</p>
+                      <span className="text-sm font-extrabold text-emerald-700 whitespace-nowrap">{l.km} km</span>
+                    </div>
+                    <p className="text-xs text-slate-500 font-semibold mt-0.5">{l.open ? 'Open now' : 'Closed now'} · {l.hours}</p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="h-2 flex-1 rounded-full bg-slate-100 overflow-hidden"><div className={`h-full ${bar}`} style={{ width: l.cap + '%' }} /></div>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${tone}`}>{txt}</span>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function LocationSheet({ loc, onClose, openScan }) {
+  const tone = loc.cap >= 90 ? 'text-red-600' : loc.cap >= 70 ? 'text-amber-600' : 'text-emerald-600';
+  return (
+    <Sheet onClose={onClose} label={loc.name}>
+      <p className="text-xs font-extrabold text-emerald-600">{loc.area} · {loc.km} km away</p>
+      <h2 className="font-display text-2xl font-semibold text-emerald-950 pr-10 leading-tight">{loc.name}</h2>
+      <div className="mt-4 grid grid-cols-2 gap-2.5">
+        {[
+          { icon: MapPin, k: 'Address', v: loc.address },
+          { icon: Clock, k: 'Hours', v: `${loc.hours}${loc.open ? '' : ' (closed now)'}` },
+          { icon: Navigation, k: 'Distance', v: `${loc.km} km · ~${Math.round(loc.km * 4 + 2)} min ride` },
+          { icon: Package, k: 'Capacity', v: <span className={tone}>{loc.cap}% full</span> },
+        ].map(x => (
+          <div key={x.k} className="rounded-2xl bg-slate-50 p-3">
+            <p className="flex items-center gap-1 text-[11px] font-bold text-slate-500"><x.icon size={13} />{x.k}</p>
+            <p className="text-sm font-bold text-emerald-950 mt-0.5">{x.v}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-xs font-extrabold text-slate-500">Accepted oil types</p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {loc.types.map(t => <span key={t} className="rounded-full bg-amber-100 text-amber-800 px-3 py-1 text-xs font-bold">{t}</span>)}
+        <span className="rounded-full bg-slate-100 text-slate-500 px-3 py-1 text-xs font-bold line-through">Motor oil</span>
+      </div>
+      <div className="mt-4 rounded-3xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white p-4">
+        <p className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-100"><Lightbulb size={14} />Learn more · becomes {loc.path.toLowerCase()}</p>
+        <p className="mt-1 text-sm font-semibold leading-relaxed">{loc.learn}</p>
+      </div>
+      <button onClick={openScan} className="mt-4 w-full min-h-[50px] rounded-2xl bg-amber-400 hover:bg-amber-300 font-display text-lg font-semibold text-amber-950 flex items-center justify-center gap-2">
+        <QrCode size={20} />I’m here, scan the kiosk
+      </button>
+    </Sheet>
+  );
+}
+
+/* ---------------- Leaderboard ---------------- */
+function Leaderboard({ s }) {
+  const [board, setBoard] = useState('neighborhood');
+  const rows = useMemo(() => {
+    const me = { name: 'You', liters: s.liters, points: s.lifetime, hue: '#10b981', me: true };
+    return [...PEOPLE[board], me].sort((a, b) => b.points - a.points);
+  }, [board, s.lifetime, s.liters]);
+  const myRank = rows.findIndex(r => r.me) + 1;
+  const delta = s.rankDelta?.[board];
+  const above = rows[myRank - 2];
+  const podium = [rows[1], rows[0], rows[2]];
+
+  return (
+    <div className="pb-28">
+      <Header title="Leaderboard" sub="Ranked by lifetime points." />
+      <div className="px-4">
+        <div className="grid grid-cols-2 rounded-2xl bg-emerald-100 p-1">
+          {[['neighborhood', 'Gelugor', Users], ['city', 'Penang', Globe]].map(([k, l, I]) => (
+            <button key={k} onClick={() => setBoard(k)} aria-pressed={board === k}
+              className={`min-h-[44px] rounded-xl font-extrabold text-sm flex items-center justify-center gap-1.5 transition ${board === k ? 'bg-white text-emerald-800 shadow' : 'text-emerald-700'}`}>
+              <I size={16} />{k === 'neighborhood' ? `Neighborhood · ${l}` : `City · ${l}`}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4 rounded-[28px] bg-gradient-to-b from-amber-300 to-amber-400 p-4 pb-0 flex items-end justify-center gap-2">
+          {podium.map((p, i) => {
+            const place = [2, 1, 3][i];
+            const h = [86, 112, 70][i];
+            return (
+              <div key={p.name} className="flex-1 flex flex-col items-center">
+                {place === 1 && <Crown size={22} className="text-amber-800 mb-0.5" />}
+                <span className={`grid place-items-center rounded-full font-extrabold text-white ring-4 ${p.me ? 'ring-emerald-500' : 'ring-white'} ${place === 1 ? 'h-14 w-14 text-lg' : 'h-12 w-12'}`} style={{ background: p.hue }}>{p.name.slice(0, 1)}</span>
+                <p className="mt-1 text-xs font-extrabold text-amber-950 text-center leading-tight">{p.name}</p>
+                <p className="text-[11px] font-bold text-amber-900">{p.points} pts</p>
+                <div className="mt-1 w-full rounded-t-2xl bg-white/50 grid place-items-center font-display text-2xl font-semibold text-amber-900" style={{ height: h }}>{place}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 p-4 rounded-3xl bg-emerald-700 text-white shadow-md">
+          <div className="flex items-center gap-3">
+            <span className="font-display text-4xl font-semibold">#{myRank}</span>
+            <div className="flex-1">
+              <p className="font-extrabold">Your rank in {board === 'neighborhood' ? 'Gelugor' : 'Penang'}</p>
+              <p className="text-xs text-emerald-100 font-semibold">{above ? `${above.points - s.lifetime + 1} pts to pass ${above.name}` : 'You’re at the top. Keep it there!'}</p>
+            </div>
+            {delta > 0 && <span className="pop rounded-full bg-amber-300 text-amber-950 px-2.5 py-1 text-xs font-extrabold">▲ {delta}</span>}
+          </div>
+        </div>
+
+        <Card className="mt-3 overflow-hidden divide-y divide-slate-100">
+          {rows.map((r, i) => (
+            <div key={r.name} className={`flex items-center gap-3 px-4 py-3 transition-colors ${r.me ? 'bg-emerald-50 ring-2 ring-inset ring-emerald-400' : ''}`}>
+              <span className={`w-6 text-center font-display text-lg font-semibold ${i < 3 ? 'text-amber-500' : 'text-slate-400'}`}>{i + 1}</span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-extrabold text-white" style={{ background: r.hue }}>{r.name.slice(0, 1)}</span>
+              <div className="flex-1">
+                <p className="text-sm font-extrabold text-emerald-950">{r.name}</p>
+                <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  <StageBadge stage={stageOf(r.points)} small />
+                  <span className="text-[11px] font-bold text-slate-500">{r.liters.toFixed(1)} L</span>
+                </div>
+              </div>
+              <span className="font-display text-lg font-semibold text-emerald-700">{r.points}</span>
+            </div>
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Rewards ---------------- */
+function QRCode({ text, size = 168 }) {
+  const n = 25, cells = [];
+  let h = 2166136261;
+  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
+  const finder = (x, y) => [[x, y], [n - 7, 0], [0, n - 7]].some(([fx, fy]) => x >= fx && x < fx + 7 && y >= fy && y < fy + 7);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!finder(x, y) && rnd() > 0.52) cells.push(<rect key={x + '-' + y} x={x} y={y} width="1" height="1" />);
+  const F = ([x, y]) => <g key={x + 'f' + y}><rect x={x} y={y} width="7" height="7" /><rect x={x + 1} y={y + 1} width="5" height="5" fill="#fff" /><rect x={x + 2} y={y + 2} width="3" height="3" /></g>;
+  return <svg viewBox={`-1 -1 ${n + 2} ${n + 2}`} width={size} height={size} shapeRendering="crispEdges" className="bg-white"><g fill="#052e16">{cells}{[[0, 0], [n - 7, 0], [0, n - 7]].map(F)}</g></svg>;
+}
+
+function Rewards({ s, redeem }) {
+  const [confirm, setConfirm] = useState(null);
+  return (
+    <div className="pb-28">
+      <Header title="Rewards" sub="Spend points and keep your monster’s growth." />
+      <div className="px-4">
+        <div className="rounded-[28px] bg-gradient-to-br from-emerald-600 to-emerald-800 p-5 text-white relative overflow-hidden">
+          <div className="absolute -right-6 -bottom-8 opacity-90"><Monster stage={stageOf(s.lifetime)} mood="happy" size={130} /></div>
+          <p className="text-sm font-bold text-emerald-100">Spendable balance</p>
+          <p className="font-display text-5xl font-semibold leading-none mt-1">{s.spendable}<span className="text-xl ml-1">pts</span></p>
+          <p className="mt-3 text-xs font-semibold text-emerald-100 max-w-[60%]">Lifetime {s.lifetime} pts keep your monster at Stage {stageOf(s.lifetime) + 1}. Redeeming never shrinks it.</p>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
+          {REWARDS.map(r => {
+            const can = s.spendable >= r.cost;
+            return (
+              <Card key={r.id} className={`p-3.5 flex flex-col ${can ? '' : 'opacity-75'}`}>
+                <span className={`grid h-12 w-12 place-items-center rounded-2xl ${r.tint}`}><r.icon size={24} /></span>
+                <p className="mt-2.5 text-sm font-extrabold text-emerald-950 leading-tight">{r.name}</p>
+                <p className="text-[11px] text-slate-500 font-semibold mt-0.5 flex-1">{r.desc}</p>
+                <p className="mt-2 font-display text-lg font-semibold text-amber-600">{r.cost} pts</p>
+                <button disabled={!can} onClick={() => setConfirm(r)}
+                  className={`mt-2 min-h-[44px] rounded-xl text-sm font-extrabold flex items-center justify-center gap-1 ${can ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}`}>
+                  {can ? 'Redeem' : <><Lock size={14} />Need {r.cost - s.spendable}</>}
+                </button>
+              </Card>
+            );
+          })}
+        </div>
+        {s.redeemed.length > 0 && (
+          <div className="mt-5">
+            <h2 className="font-display text-lg font-semibold text-emerald-950 px-1 mb-2">My vouchers</h2>
+            <Card className="divide-y divide-slate-100">
+              {s.redeemed.map(v => {
+                const r = REWARDS.find(x => x.id === v.reward);
+                return (
+                  <button key={v.code} onClick={() => setConfirm({ ...r, code: v.code, viewOnly: true })} className="w-full flex items-center gap-3 px-4 py-3 text-left min-h-[56px]">
+                    <span className={`grid h-9 w-9 place-items-center rounded-xl ${r.tint}`}><r.icon size={18} /></span>
+                    <span className="flex-1"><span className="block text-sm font-extrabold text-emerald-950">{r.name}</span><span className="block text-xs font-mono text-slate-500">{v.code}</span></span>
+                    <QrCode size={18} className="text-slate-400" />
+                  </button>
+                );
+              })}
+            </Card>
+          </div>
+        )}
+      </div>
+      {confirm && <RedeemSheet r={confirm} s={s} onClose={() => setConfirm(null)} redeem={redeem} />}
+    </div>
+  );
+}
+
+function RedeemSheet({ r, s, onClose, redeem }) {
+  const [code, setCode] = useState(r.code || null);
+  const [copied, setCopied] = useState(false);
+  const go = () => { const c = makeCode(); redeem(r, c); setCode(c); };
+  const copy = async () => { try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch (e) {} };
+  return (
+    <Sheet onClose={onClose} label={r.name}>
+      {!code ? (
+        <div className="text-center">
+          <span className={`mx-auto grid h-16 w-16 place-items-center rounded-3xl ${r.tint}`}><r.icon size={32} /></span>
+          <h2 className="font-display text-2xl font-semibold text-emerald-950 mt-3">Redeem {r.name}?</h2>
+          <p className="text-sm text-slate-500 font-semibold mt-1">{r.desc}</p>
+          <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-sm font-bold text-slate-600 flex justify-between"><span>Balance after</span><span className="text-emerald-700">{s.spendable} → {s.spendable - r.cost} pts</span></div>
+          <p className="mt-2 text-xs text-slate-400 font-semibold">Your monster stays at Stage {stageOf(s.lifetime) + 1}.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button onClick={onClose} className="min-h-[50px] rounded-2xl bg-slate-100 font-extrabold text-slate-600">Cancel</button>
+            <button onClick={go} className="min-h-[50px] rounded-2xl bg-emerald-600 font-extrabold text-white hover:bg-emerald-500">Redeem {r.cost} pts</button>
+          </div>
+        </div>
+      ) : (
+        <div className="text-center">
+          {!r.viewOnly && <p className="pop inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-3 py-1 text-xs font-extrabold"><CircleCheck size={14} />Redeemed!</p>}
+          <h2 className="font-display text-2xl font-semibold text-emerald-950 mt-2">{r.name}</h2>
+          <div className="mx-auto mt-3 w-fit rounded-3xl border-4 border-dashed border-emerald-200 p-3"><QRCode text={code} /></div>
+          <p className="mt-2 font-mono text-lg font-bold tracking-wider text-emerald-900">{code}</p>
+          <p className="text-xs text-slate-500 font-semibold">Show this at the counter. Valid for 30 days (demo code).</p>
+          <button onClick={copy} className="mt-4 w-full min-h-[50px] rounded-2xl bg-emerald-600 font-extrabold text-white">{copied ? 'Copied!' : 'Copy code'}</button>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+/* ---------------- Learn ---------------- */
+function Learn({ s, finishQuiz }) {
+  const [flipped, setFlipped] = useState({});
+  const [openStep, setOpenStep] = useState(0);
+  return (
+    <div className="pb-28">
+      <Header title="Learn" sub="Become an oil-recycling pro." />
+      <div className="px-4 space-y-3">
+        {LEARN.map(c => (
+          <button key={c.id} className="flip block w-full text-left" onClick={() => setFlipped(f => ({ ...f, [c.id]: !f[c.id] }))} aria-pressed={!!flipped[c.id]}>
+            <div className={`flip-in ${flipped[c.id] ? 'on' : ''}`}>
+              <div className={`face rounded-3xl bg-gradient-to-br ${c.tint} p-5 text-white min-h-[196px] flex flex-col`}>
+                <c.icon size={36} />
+                <p className="font-display text-2xl font-semibold mt-3 leading-tight">{c.title}</p>
+                <p className="mt-auto pt-4 text-sm font-bold text-white/85 flex items-center gap-1">{c.hook}<ChevronRight size={16} /></p>
+              </div>
+              <div className="face back rounded-3xl bg-white p-5 shadow-[0_2px_14px_rgba(16,80,50,.1)]">
+                <p className="font-display text-lg font-semibold text-emerald-950">{c.title}</p>
+                <ul className="mt-2 space-y-1.5">
+                  {c.back.map((b, i) => <li key={i} className="flex gap-2 text-[13px] font-semibold text-slate-600 leading-snug"><CircleCheck size={16} className="text-emerald-500 shrink-0 mt-0.5" />{b}</li>)}
+                </ul>
+              </div>
+            </div>
+          </button>
+        ))}
+
+        <Card className="p-4">
+          <p className="font-display text-xl font-semibold text-emerald-950">Cool, strain, store: step by step</p>
+          <div className="mt-3 space-y-2">
+            {STEPS.map((st, i) => {
+              const on = openStep === i;
+              return (
+                <div key={st.t} className={`rounded-2xl border-2 transition ${on ? 'border-emerald-400 bg-emerald-50' : 'border-slate-100'}`}>
+                  <button onClick={() => setOpenStep(on ? -1 : i)} aria-expanded={on} className="w-full flex items-center gap-3 p-3 min-h-[52px] text-left">
+                    <span className={`grid h-9 w-9 place-items-center rounded-xl font-display font-semibold ${on ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{i + 1}</span>
+                    <st.icon size={18} className="text-emerald-600" />
+                    <span className="flex-1 font-extrabold text-emerald-950 text-sm">{st.t}</span>
+                    <ChevronDown size={18} className={`text-slate-400 transition ${on ? 'rotate-180' : ''}`} />
+                  </button>
+                  {on && <p className="px-3 pb-3 pl-[60px] text-sm font-semibold text-slate-600 fade">{st.d}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Quiz s={s} finishQuiz={finishQuiz} />
+      </div>
+    </div>
+  );
+}
+
+function Quiz({ s, finishQuiz }) {
+  const [i, setI] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [chosen, setChosen] = useState(null);
+  if (s.quiz) {
+    return (
+      <Card className="p-5 text-center bg-gradient-to-br from-amber-50 to-white">
+        <Award size={40} className="mx-auto text-amber-500" />
+        <p className="font-display text-xl font-semibold text-emerald-950 mt-2">Quiz complete: {s.quiz.score}/3</p>
+        <p className="text-sm font-semibold text-slate-500 mt-1">You earned {s.quiz.bonus} bonus points. Come back next week for a new quiz.</p>
+      </Card>
+    );
+  }
+  const Q = QUIZ[i];
+  const answered = chosen !== null;
+  const next = () => {
+    const a = [...answers, chosen];
+    if (i === QUIZ.length - 1) {
+      const score = a.filter((x, k) => x === QUIZ[k].c).length;
+      finishQuiz(score);
+    } else { setAnswers(a); setI(i + 1); setChosen(null); }
+  };
+  return (
+    <Card className="p-4">
+      <div className="flex items-center justify-between">
+        <p className="font-display text-xl font-semibold text-emerald-950">Mini-quiz</p>
+        <span className="rounded-full bg-amber-100 text-amber-800 px-2.5 py-1 text-xs font-extrabold">Up to 90 bonus pts</span>
+      </div>
+      <div className="mt-2 flex gap-1.5">{QUIZ.map((_, k) => <span key={k} className={`h-1.5 flex-1 rounded-full ${k < i ? 'bg-emerald-500' : k === i ? 'bg-amber-400' : 'bg-slate-200'}`} />)}</div>
+      <p className="mt-3 font-extrabold text-emerald-950">{i + 1}. {Q.q}</p>
+      <div className="mt-2.5 space-y-2">
+        {Q.a.map((opt, k) => {
+          let cls = 'border-slate-200 hover:border-emerald-300';
+          if (answered) cls = k === Q.c ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : k === chosen ? 'border-red-400 bg-red-50 text-red-800' : 'border-slate-100 text-slate-400';
+          return (
+            <button key={k} disabled={answered} onClick={() => setChosen(k)}
+              className={`w-full min-h-[48px] rounded-2xl border-2 px-3 py-2 text-left text-sm font-bold flex items-center gap-2 transition ${cls}`}>
+              <span className="flex-1">{opt}</span>
+              {answered && k === Q.c && <Check size={18} className="text-emerald-600" />}
+              {answered && k === chosen && k !== Q.c && <X size={18} className="text-red-500" />}
+            </button>
+          );
+        })}
+      </div>
+      {answered && (
+        <div className="fade mt-3">
+          <p className={`text-sm font-extrabold ${chosen === Q.c ? 'text-emerald-700' : 'text-red-600'}`}>{chosen === Q.c ? 'Correct! +20 pts' : 'Not quite.'}</p>
+          <p className="text-sm font-semibold text-slate-600 mt-0.5">{Q.why}</p>
+          <button onClick={next} className="mt-3 w-full min-h-[48px] rounded-2xl bg-emerald-600 text-white font-extrabold">{i === QUIZ.length - 1 ? 'Finish & claim bonus' : 'Next question'}</button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/* ---------------- Scanner ---------------- */
+function QrFlow({ s, onConfirm, presetLoc }) {
+  const [phase, setPhase] = useState('scan');
+  const [step, setStep] = useState(0);
+  const [res, setRes] = useState(null);
+  useEffect(() => {
+    if (phase !== 'verify') return;
+    if (step >= 3) { const t = setTimeout(() => setPhase('result'), 600); return () => clearTimeout(t); }
+    const t = setTimeout(() => setStep(x => x + 1), 1250);
+    return () => clearTimeout(t);
+  }, [phase, step]);
+  const simulate = () => {
+    const loc = presetLoc || pick(LOCATIONS.filter(l => l.open));
+    const liters = Math.round((1.8 + Math.random() * 2.8) * 10) / 10;
+    const A = Math.random() > 0.3;
+    const base = Math.round(liters * 20);
+    const quality = A ? 15 : 5;
+    const streakBonus = 10;
+    setRes({ loc: loc.id, liters, grade: A ? 'A' : 'B', purity: A ? 94 + Math.floor(Math.random() * 5) : 82 + Math.floor(Math.random() * 7), weight: Math.round(liters * 0.92 * 100) / 100, base, quality, streakBonus, points: base + quality + streakBonus });
+    setPhase('verify'); setStep(0);
+  };
+  const L = res && locById(res.loc);
+  const steps = [
+    { icon: Wifi, t: 'Connecting to Smart Kiosk', d: L ? `${L.name} · ID ${L.id.toUpperCase()}-07` : '' },
+    { icon: Cpu, t: 'AI verifying oil purity & weight sensor data', d: 'Spectral scan, load cell and water content.' },
+    { icon: ShieldCheck, t: 'Fraud check passed & points issued', d: 'Location, time and volume cross-checked.' },
+  ];
+  return (
+    <>
+      {phase === 'scan' && (
+        <div className="flex-1 overflow-y-auto noscroll px-6 py-5 flex flex-col items-center [justify-content:safe_center]">
+          <div className="relative h-64 w-64 rounded-3xl overflow-hidden bg-gradient-to-br from-slate-700 to-slate-900">
+            <div className="absolute inset-0 opacity-30 grid place-items-center"><QRCode text="kiosk" size={150} /></div>
+            {['top-3 left-3 border-t-4 border-l-4 rounded-tl-2xl', 'top-3 right-3 border-t-4 border-r-4 rounded-tr-2xl', 'bottom-3 left-3 border-b-4 border-l-4 rounded-bl-2xl', 'bottom-3 right-3 border-b-4 border-r-4 rounded-br-2xl'].map(c => <span key={c} className={`absolute h-10 w-10 border-amber-400 ${c}`} />)}
+            <span className="absolute left-4 right-4 h-0.5 bg-amber-300 shadow-[0_0_14px_4px_rgba(252,211,77,.7)]" style={{ animation: 'scan 2.4s ease-in-out infinite' }} />
+          </div>
+          <p className="mt-5 text-center text-sm font-semibold text-emerald-100">Point your camera at the QR sticker on the kiosk screen after pouring your oil.</p>
+          {presetLoc && <p className="mt-1 text-xs font-bold text-amber-300">At {presetLoc.name}</p>}
+          <button onClick={simulate} className="mt-6 w-full min-h-[54px] rounded-2xl bg-amber-400 text-amber-950 font-display text-lg font-semibold flex items-center justify-center gap-2 hover:bg-amber-300">
+            <ScanLine size={22} />Simulate QR Scan
+          </button>
+          <p className="mt-2 text-[11px] text-emerald-200/70 font-semibold">Prototype: no camera is used.</p>
+        </div>
+      )}
+
+      {phase === 'verify' && (
+        <div className="flex-1 overflow-y-auto noscroll px-5 py-5 flex flex-col [justify-content:safe_center]">
+          <div className="mx-auto mb-6 grid h-24 w-24 place-items-center rounded-full bg-emerald-500/20 relative">
+            <span className="absolute inset-0 rounded-full border-4 border-emerald-400/30 border-t-amber-300" style={{ animation: 'ray 1s linear infinite' }} />
+            <Cpu size={40} className="text-emerald-300" />
+          </div>
+          <div className="space-y-3">
+            {steps.map((x, k) => {
+              const st = step > k ? 'done' : step === k ? 'run' : 'wait';
+              return (
+                <div key={k} className={`flex items-center gap-3 rounded-2xl p-3.5 transition ${st === 'wait' ? 'bg-white/5 opacity-50' : 'bg-white/10'}`}>
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${st === 'done' ? 'bg-emerald-500' : st === 'run' ? 'bg-amber-400 text-amber-950' : 'bg-white/10'}`}>
+                    {st === 'done' ? <Check size={20} /> : <x.icon size={20} />}
+                  </span>
+                  <div className="flex-1">
+                    <p className="text-sm font-extrabold">{k + 1}. {x.t}{st === 'run' ? '…' : ''}</p>
+                    <p className="text-xs text-emerald-200 font-semibold">{x.d}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {phase === 'result' && res && (
+        <div className="flex-1 overflow-y-auto noscroll px-5 pb-6 pt-2">
+          <div className="pop mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500"><ShieldCheck size={32} /></div>
+          <p className="text-center font-display text-2xl font-semibold mt-2">+{res.points} points</p>
+          <p className="text-center text-sm text-emerald-200 font-semibold">{L.name}</p>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {[['Volume', res.liters.toFixed(1) + ' L'], ['Quality', 'Grade ' + res.grade], ['Purity', res.purity + '%']].map(([k, v]) => (
+              <div key={k} className="rounded-2xl bg-white/10 p-3 text-center"><p className="text-[11px] font-bold text-emerald-200">{k}</p><p className="font-display text-lg font-semibold">{v}</p></div>
+            ))}
+          </div>
+          <div className="mt-3 rounded-2xl bg-white/10 p-4 text-sm font-semibold space-y-1.5">
+            <div className="flex justify-between"><span className="text-emerald-100">Load cell weight</span><span>{res.weight} kg</span></div>
+            <div className="flex justify-between"><span className="text-emerald-100">Base ({res.liters.toFixed(1)} L × 20)</span><span>+{res.base}</span></div>
+            <div className="flex justify-between"><span className="text-emerald-100">Quality bonus (Grade {res.grade})</span><span>+{res.quality}</span></div>
+            <div className="flex justify-between"><span className="text-emerald-100">Streak bonus</span><span>+{res.streakBonus}</span></div>
+            <div className="flex justify-between border-t border-white/15 pt-1.5 font-extrabold text-amber-300"><span>Total</span><span>+{res.points} pts</span></div>
+          </div>
+          {stageOf(s.lifetime + res.points) > stageOf(s.lifetime) && (
+            <p className="mt-3 flex items-center gap-2 rounded-2xl bg-amber-400/20 p-3 text-sm font-extrabold text-amber-200"><Sparkles size={18} />Your monster is about to evolve!</p>
+          )}
+          <button onClick={() => onConfirm(res)} className="mt-4 w-full min-h-[54px] rounded-2xl bg-amber-400 text-amber-950 font-display text-lg font-semibold hover:bg-amber-300">Confirm & feed my monster</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ---------------- AI Oil Check ---------------- */
+const CHECKS = {
+  pass: {
+    label: 'Used cooking oil', sub: 'Golden, cooled frying oil.', badge: 'Donatable!', icon: CircleCheck,
+    tone: { chip: 'bg-emerald-400 text-emerald-950', ring: 'ring-emerald-400', soft: 'bg-emerald-400/15 text-emerald-100' },
+    conf: 97,
+    metrics: [['Clarity', 'Clear, 92%'], ['Solid particles', 'None detected'], ['Water content', 'Below 0.5%'], ['Chemical signature', 'Plant-based oil']],
+    text: 'This looks like clean, cooled cooking oil with no chemical contamination. It is ready to pour into any Smart Kiosk.',
+  },
+  warn: {
+    label: 'Oil with food debris and water', sub: 'Cloudy oil with crumbs and a water layer.', badge: 'Strain Before Donating', icon: TriangleAlert,
+    tone: { chip: 'bg-amber-400 text-amber-950', ring: 'ring-amber-400', soft: 'bg-amber-400/15 text-amber-100' },
+    conf: 91,
+    metrics: [['Clarity', 'Cloudy, 61%'], ['Solid particles', 'Food debris found'], ['Water content', 'About 6%, settled layer'], ['Chemical signature', 'Plant-based oil']],
+    text: 'The oil itself is fine, but crumbs and water would lower its grade and can clog the kiosk filter. A quick clean-up makes it donatable.',
+  },
+  reject: {
+    label: 'Motor or non-cooking oil', sub: 'Dark engine oil from a car or motorbike.', badge: 'Not Donatable', icon: OctagonX,
+    tone: { chip: 'bg-red-500 text-white', ring: 'ring-red-500', soft: 'bg-red-500/15 text-red-100' },
+    conf: 98,
+    metrics: [['Clarity', 'Opaque, 4%'], ['Solid particles', 'Metal fines detected'], ['Water content', 'Trace'], ['Chemical signature', 'Petroleum hydrocarbons']],
+    text: 'The AI detected a petroleum-based oil with industrial additives. This is hazardous waste and must never go into a cooking-oil kiosk.',
+  },
+};
+const CHECK_STEPS = [
+  { icon: Eye, t: 'Reading colour and clarity' },
+  { icon: Microscope, t: 'Scanning for particles and water' },
+  { icon: ScanSearch, t: 'Matching the chemical signature' },
+];
+
+function OilJar({ kind, size = 120 }) {
+  const uid = useId().replace(/:/g, '');
+  const fill = { pass: ['#fde68a', '#f59e0b'], warn: ['#e9c46a', '#a16207'], reject: ['#44403c', '#0c0a09'] }[kind];
+  return (
+    <svg viewBox="0 0 100 120" width={size} height={size * 1.2} aria-hidden="true">
+      <defs>
+        <linearGradient id={'j' + uid} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={fill[0]} /><stop offset="1" stopColor={fill[1]} /></linearGradient>
+        <linearGradient id={'r' + uid} x1="0" x2="1"><stop offset="0" stopColor="#a78bfa" /><stop offset=".35" stopColor="#38bdf8" /><stop offset=".65" stopColor="#4ade80" /><stop offset="1" stopColor="#f472b6" /></linearGradient>
+        <clipPath id={'c' + uid}><path d="M22 34 H78 V104 Q78 112 70 112 H30 Q22 112 22 104Z" /></clipPath>
+      </defs>
+      <rect x="30" y="10" width="40" height="14" rx="4" fill="#64748b" />
+      <rect x="27" y="22" width="46" height="8" rx="3" fill="#94a3b8" />
+      <g clipPath={'url(#c' + uid + ')'}>
+        <rect x="20" y="44" width="60" height="70" fill={'url(#j' + uid + ')'} />
+        {kind === 'warn' && <>
+          <rect x="20" y="96" width="60" height="18" fill="#cbd5e1" opacity=".85" />
+          {[[34, 60, 3], [52, 72, 2.5], [64, 58, 3.5], [42, 82, 2.5], [58, 88, 3], [30, 76, 2]].map(([x, y, r], k) => <circle key={k} cx={x} cy={y} r={r} fill="#78350f" />)}
+        </>}
+        {kind === 'reject' && <rect x="20" y="44" width="60" height="5" fill={'url(#r' + uid + ')'} opacity=".8" />}
+        {kind === 'pass' && <rect x="28" y="50" width="6" height="50" rx="3" fill="#fff" opacity=".35" />}
+      </g>
+      <path d="M22 34 H78 V104 Q78 112 70 112 H30 Q22 112 22 104Z" fill="none" stroke="#e2e8f0" strokeWidth="3" />
+    </svg>
+  );
+}
+
+function CheckFlow({ onFindKiosk, onClose }) {
+  const [phase, setPhase] = useState('pick');
+  const [kind, setKind] = useState(null);
+  const [step, setStep] = useState(0);
+  const [photo, setPhoto] = useState(null);
+  useEffect(() => () => photo && URL.revokeObjectURL(photo), [photo]);
+  useEffect(() => {
+    if (phase !== 'analyze') return;
+    if (step >= 3) { const t = setTimeout(() => setPhase('result'), 500); return () => clearTimeout(t); }
+    const t = setTimeout(() => setStep(x => x + 1), 900);
+    return () => clearTimeout(t);
+  }, [phase, step]);
+  const run = k => { setKind(k); setStep(0); setPhase('analyze'); };
+  const onFile = e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (photo) URL.revokeObjectURL(photo);
+    setPhoto(URL.createObjectURL(f));
+    e.target.value = '';
+  };
+  const reset = () => { setPhase('pick'); setKind(null); setStep(0); };
+  const C = kind && CHECKS[kind];
+
+  const viewer = k => (
+    <div className="relative mx-auto h-56 w-56 rounded-3xl overflow-hidden bg-gradient-to-br from-slate-700 to-slate-900 grid place-items-center">
+      {photo ? <img src={photo} alt="Your oil photo" className="h-full w-full object-cover" /> : k ? <OilJar kind={k} size={110} /> : <Camera size={48} className="text-white/30" />}
+      {['top-3 left-3 border-t-4 border-l-4 rounded-tl-2xl', 'top-3 right-3 border-t-4 border-r-4 rounded-tr-2xl', 'bottom-3 left-3 border-b-4 border-l-4 rounded-bl-2xl', 'bottom-3 right-3 border-b-4 border-r-4 rounded-br-2xl'].map(c => <span key={c} className={`absolute h-9 w-9 border-emerald-300 ${c}`} />)}
+      {phase === 'analyze' && <span className="absolute left-4 right-4 h-0.5 bg-emerald-300 shadow-[0_0_14px_4px_rgba(110,231,183,.7)]" style={{ animation: 'scan 1.8s ease-in-out infinite' }} />}
+    </div>
+  );
+
+  if (phase === 'pick') return (
+    <div className="flex-1 overflow-y-auto noscroll px-5 py-4">
+      {viewer()}
+      <p className="mt-4 text-center text-sm font-semibold text-emerald-100">Snap or upload a photo of your bottled oil and the AI will tell you if a kiosk can accept it.</p>
+      <label htmlFor="oil-photo" className="mt-4 flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-white/10 font-extrabold hover:bg-white/20 focus-within:ring-2 focus-within:ring-amber-300">
+        <ImagePlus size={20} />{photo ? 'Change photo' : 'Upload a photo'}
+        <input id="oil-photo" type="file" accept="image/*" className="sr-only" onChange={onFile} />
+      </label>
+      <p className="mt-5 text-xs font-extrabold text-emerald-200">{photo ? 'Prototype: choose which result the AI returns for your photo.' : 'Or try a demo sample.'}</p>
+      <div className="mt-2 space-y-2">
+        {Object.entries(CHECKS).map(([k, c]) => (
+          <button key={k} onClick={() => run(k)} className="w-full flex items-center gap-3 rounded-2xl bg-white/10 p-2.5 pr-3 text-left hover:bg-white/20 min-h-[64px]">
+            <span className="grid h-14 w-12 shrink-0 place-items-center rounded-xl bg-slate-900/60"><OilJar kind={k} size={38} /></span>
+            <span className="flex-1">
+              <span className="block text-sm font-extrabold">{c.label}</span>
+              <span className="block text-xs font-semibold text-emerald-200">{c.sub}</span>
+            </span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${c.tone.chip}`}>{k === 'pass' ? 'Pass' : k === 'warn' ? 'Warning' : 'Reject'}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (phase === 'analyze') return (
+    <div className="flex-1 overflow-y-auto noscroll px-5 py-4 flex flex-col [justify-content:safe_center]">
+      {viewer(kind)}
+      <div className="mt-5 space-y-2.5">
+        {CHECK_STEPS.map((x, i) => {
+          const st = step > i ? 'done' : step === i ? 'run' : 'wait';
+          return (
+            <div key={i} className={`flex items-center gap-3 rounded-2xl p-3 transition ${st === 'wait' ? 'bg-white/5 opacity-50' : 'bg-white/10'}`}>
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${st === 'done' ? 'bg-emerald-500' : st === 'run' ? 'bg-amber-400 text-amber-950' : 'bg-white/10'}`}>{st === 'done' ? <Check size={18} /> : <x.icon size={18} />}</span>
+              <p className="text-sm font-extrabold">{x.t}{st === 'run' ? '…' : st === 'done' ? '.' : ''}</p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex-1 overflow-y-auto noscroll px-5 pt-2 pb-6">
+      <div className="flex items-center gap-4">
+        <span className={`grid h-24 w-20 shrink-0 place-items-center rounded-2xl bg-slate-900/60 ring-4 ${C.tone.ring}`}>
+          {photo ? <img src={photo} alt="" className="h-full w-full rounded-2xl object-cover" /> : <OilJar kind={kind} size={58} />}
+        </span>
+        <div>
+          <span className={`pop inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-extrabold ${C.tone.chip}`}><C.icon size={16} />{C.badge}</span>
+          <p className="mt-1.5 text-sm font-extrabold">{C.label}</p>
+          <p className="text-xs font-semibold text-emerald-200">AI confidence {C.conf}%.</p>
+        </div>
+      </div>
+      <p className="mt-4 text-sm font-semibold leading-relaxed text-emerald-50">{C.text}</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {C.metrics.map(([k, v]) => (
+          <div key={k} className="rounded-2xl bg-white/10 p-3"><p className="text-[11px] font-bold text-emerald-200">{k}</p><p className="text-sm font-extrabold">{v}</p></div>
+        ))}
+      </div>
+
+      {kind === 'pass' && (
+        <button onClick={onFindKiosk} className="mt-5 w-full min-h-[54px] rounded-2xl bg-emerald-400 text-emerald-950 font-display text-lg font-semibold flex items-center justify-center gap-2 hover:bg-emerald-300">
+          <Navigation size={20} />Find Nearest Kiosk
+        </button>
+      )}
+
+      {kind === 'warn' && (
+        <div className={`mt-4 rounded-2xl p-4 ${C.tone.soft}`}>
+          <p className="text-sm font-extrabold text-amber-200">Quick 2-step fix</p>
+          {[['Let it settle', 'Leave the bottle still for 30 minutes so the water sinks to the bottom, then gently pour the oil off the top.'],
+            ['Strain it', 'Pour the oil through a fine sieve or coffee filter into a clean, dry bottle to catch the crumbs.']].map(([t, d], k) => (
+            <div key={t} className="mt-3 flex gap-3">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-400 font-display font-semibold text-amber-950">{k + 1}</span>
+              <p className="text-sm font-semibold text-amber-50"><span className="font-extrabold">{t}.</span> {d}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {kind === 'reject' && (
+        <div className={`mt-4 rounded-2xl p-4 ${C.tone.soft}`}>
+          <p className="text-sm font-extrabold text-red-200">Why it can’t be mixed with cooking oil</p>
+          <ul className="mt-2 space-y-2">
+            {['Motor oil contains heavy metals, detergents and petroleum additives that are toxic to handle and to the environment.',
+              'Even a small amount contaminates the whole kiosk tank, so hundreds of litres of good cooking oil would have to be discarded.',
+              'Biodiesel refining only works on plant and animal fats; petroleum oil breaks the process and damages the equipment.'].map(t => (
+              <li key={t} className="flex gap-2 text-sm font-semibold text-red-50"><Ban size={16} className="mt-0.5 shrink-0 text-red-300" />{t}</li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm font-semibold text-red-50"><span className="font-extrabold">What to do instead:</span> take used engine oil to a car workshop or service centre that collects it for licensed hazardous-waste recycling.</p>
+        </div>
+      )}
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button onClick={reset} className="min-h-[50px] rounded-2xl bg-white/10 font-extrabold hover:bg-white/20 flex items-center justify-center gap-1.5"><RotateCcw size={16} />{kind === 'warn' ? 'Check again' : 'New check'}</button>
+        <button onClick={onClose} className="min-h-[50px] rounded-2xl bg-white/10 font-extrabold hover:bg-white/20">Done</button>
+      </div>
+    </div>
+  );
+}
+
+function Scanner({ s, mode: initialMode, onClose, onConfirm, presetLoc, onFindKiosk }) {
+  const [mode, setMode] = useState(initialMode || 'qr');
+  useEffect(() => {
+    const k = e => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="absolute inset-0 z-40 bg-emerald-950/95 text-white flex flex-col fade" role="dialog" aria-label={mode === 'qr' ? 'Scan kiosk QR' : 'AI oil check'}>
+      <div className="flex items-center justify-between gap-3 px-4 pt-4">
+        <div className="grid flex-1 grid-cols-2 rounded-2xl bg-white/10 p-1">
+          {[['qr', 'Kiosk QR', QrCode], ['check', 'AI Oil Check', Sparkles]].map(([k, l, I]) => (
+            <button key={k} onClick={() => setMode(k)} aria-pressed={mode === k}
+              className={`min-h-[44px] rounded-xl text-sm font-extrabold flex items-center justify-center gap-1.5 transition ${mode === k ? 'bg-white text-emerald-900' : 'text-emerald-100 hover:bg-white/10'}`}>
+              <I size={16} />{l}
+            </button>
+          ))}
+        </div>
+        <button onClick={onClose} aria-label="Close scanner" className="h-11 w-11 shrink-0 grid place-items-center rounded-full bg-white/10 hover:bg-white/20"><X size={20} /></button>
+      </div>
+      <p className="px-5 pt-3 font-display text-xl font-semibold">{mode === 'qr' ? 'Log a kiosk drop-off' : 'Is my oil donatable?'}</p>
+      {mode === 'qr'
+        ? <QrFlow s={s} presetLoc={presetLoc} onConfirm={onConfirm} />
+        : <CheckFlow onFindKiosk={onFindKiosk} onClose={onClose} />}
+    </div>
+  );
+}
+
+/* ---------------- Forgot password ---------------- */
+function ResetFlow({ initialEmail, onBack }) {
+  const [step, setStep] = useState('request');
+  const [email, setEmail] = useState(initialEmail || '');
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const [cool, setCool] = useState(0);
+  useEffect(() => {
+    if (cool <= 0) return;
+    const t = setTimeout(() => setCool(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cool]);
+  const field = 'w-full min-h-[50px] rounded-2xl border-2 border-slate-200 bg-white pl-11 pr-3 text-base font-semibold text-emerald-950 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none';
+  const send = e => {
+    e.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErr('Please enter a valid email address.');
+    setErr(''); setBusy(true);
+    setTimeout(() => { setBusy(false); setStep('sent'); setCool(30); }, 800);
+  };
+  const resend = () => { setNote('We sent another link. It can take a minute to arrive.'); setCool(30); };
+  const save = e => {
+    e.preventDefault();
+    if (pw.length < 6) return setErr('Your new password needs at least 6 characters.');
+    if (!/[0-9]/.test(pw) || !/[a-z]/i.test(pw)) return setErr('Use at least one letter and one number.');
+    if (pw !== pw2) return setErr('The two passwords don’t match.');
+    setErr(''); setBusy(true);
+    setTimeout(() => { setBusy(false); setPw(''); setPw2(''); setStep('done'); }, 800);
+  };
+  const back = (
+    <button type="button" onClick={() => onBack(email.trim())} className="mx-auto mt-3 flex min-h-[44px] items-center gap-1 px-3 text-sm font-extrabold text-emerald-700">
+      <ChevronRight size={16} className="rotate-180" />Back to log in
+    </button>
+  );
+  const rules = [['At least 6 characters', pw.length >= 6], ['A letter and a number', /[0-9]/.test(pw) && /[a-z]/i.test(pw)], ['Both passwords match', pw.length > 0 && pw === pw2]];
+
+  if (step === 'request') return (
+    <form onSubmit={send} noValidate>
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-emerald-100 text-emerald-700"><KeyRound size={26} /></span>
+      <h2 className="mt-3 font-display text-2xl font-semibold text-emerald-950">Forgot your password?</h2>
+      <p className="mt-1 text-sm font-semibold text-slate-500">Enter the email you signed up with and we’ll send you a link to choose a new one.</p>
+      <label htmlFor="rp-email" className="mt-4 mb-1 block text-xs font-extrabold text-slate-600">Email</label>
+      <div className="relative"><Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input id="rp-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className={field} /></div>
+      {err && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-700">{err}</p>}
+      <button type="submit" disabled={busy} className="mt-4 w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold disabled:opacity-70">{busy ? 'Sending…' : 'Send reset link'}</button>
+      {back}
+    </form>
+  );
+
+  if (step === 'sent') return (
+    <div className="text-center">
+      <span className="pop mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-amber-100 text-amber-600"><Mail size={30} /></span>
+      <h2 className="mt-3 font-display text-2xl font-semibold text-emerald-950">Check your inbox</h2>
+      <p className="mt-1 text-sm font-semibold text-slate-500">If an account exists for <span className="font-extrabold text-emerald-900 break-all">{email.trim()}</span>, a reset link is on its way. It expires in 30 minutes.</p>
+      <div className="mt-4 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 p-3 text-left">
+        <p className="text-xs font-extrabold text-amber-700">Demo inbox</p>
+        <p className="mt-0.5 text-sm font-semibold text-amber-950">No real email is sent in the prototype. Open the simulated link to continue.</p>
+        <button onClick={() => { setErr(''); setStep('reset'); }} className="mt-2.5 w-full min-h-[48px] rounded-xl bg-amber-400 hover:bg-amber-300 font-extrabold text-amber-950">Open reset link</button>
+      </div>
+      {note && <p className="mt-3 text-sm font-bold text-emerald-700">{note}</p>}
+      <button onClick={resend} disabled={cool > 0} className="mt-3 min-h-[44px] px-3 text-sm font-extrabold text-emerald-700 disabled:text-slate-400">{cool > 0 ? `Resend link in ${cool}s` : 'Resend link'}</button>
+      {back}
+    </div>
+  );
+
+  if (step === 'reset') return (
+    <form onSubmit={save} noValidate>
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-emerald-100 text-emerald-700"><Lock size={26} /></span>
+      <h2 className="mt-3 font-display text-2xl font-semibold text-emerald-950">Choose a new password</h2>
+      <p className="mt-1 text-sm font-semibold text-slate-500">For <span className="font-extrabold text-emerald-900 break-all">{email.trim()}</span>.</p>
+      {[['rp-new', 'New password', pw, setPw, 'new-password'], ['rp-confirm', 'Confirm new password', pw2, setPw2, 'new-password']].map(([id, l, v, set, ac], k) => (
+        <div key={id} className="mt-3">
+          <label htmlFor={id} className="mb-1 block text-xs font-extrabold text-slate-600">{l}</label>
+          <div className="relative"><KeyRound size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input id={id} type={show ? 'text' : 'password'} autoComplete={ac} value={v} onChange={e => set(e.target.value)} className={field + ' pr-12'} />
+            {k === 0 && <button type="button" onClick={() => setShow(x => !x)} aria-label={show ? 'Hide passwords' : 'Show passwords'} className="absolute right-1 top-1/2 -translate-y-1/2 h-11 w-11 grid place-items-center rounded-xl text-slate-400 hover:text-emerald-700">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
+          </div>
+        </div>
+      ))}
+      <ul className="mt-3 space-y-1">
+        {rules.map(([t, ok]) => <li key={t} className={`flex items-center gap-2 text-xs font-bold ${ok ? 'text-emerald-700' : 'text-slate-400'}`}>{ok ? <CircleCheck size={14} /> : <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-current" />}{t}</li>)}
+      </ul>
+      {err && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-700">{err}</p>}
+      <button type="submit" disabled={busy} className="mt-4 w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold disabled:opacity-70">{busy ? 'Saving…' : 'Update password'}</button>
+      {back}
+    </form>
+  );
+
+  return (
+    <div className="text-center">
+      <span className="pop mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-emerald-100 text-emerald-600"><CircleCheck size={32} /></span>
+      <h2 className="mt-3 font-display text-2xl font-semibold text-emerald-950">Password updated</h2>
+      <p className="mt-1 text-sm font-semibold text-slate-500">You can now log in with your new password.</p>
+      <button onClick={() => onBack(email.trim())} className="mt-5 w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold">Back to log in</button>
+    </div>
+  );
+}
+
+/* ---------------- Login ---------------- */
+function Login({ onLogin, onReset }) {
+  const [mode, setMode] = useState('login');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [pw, setPw] = useState('');
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(null);
+  const submit = e => {
+    e.preventDefault();
+    if (mode === 'signup' && !name.trim()) return setErr('Please enter your name.');
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErr('Please enter a valid email address.');
+    if (pw.length < 6) return setErr('Your password needs at least 6 characters.');
+    setErr(''); setBusy('form');
+    const local = email.trim().split('@')[0].replace(/[._-]+/g, ' ');
+    const display = mode === 'signup' ? name.trim() : local.split(' ').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    setTimeout(() => onLogin({ name: display, email: email.trim() }), 700);
+  };
+  const demo = () => { setBusy('demo'); setTimeout(() => onLogin({ name: 'Demo Judge', email: 'judge@oilmonster.demo', demo: true }), 500); };
+  const field = 'w-full min-h-[50px] rounded-2xl border-2 border-slate-200 bg-white pl-11 pr-3 text-base font-semibold text-emerald-950 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none';
+  return (
+    <div className="h-full overflow-y-auto noscroll bg-gradient-to-b from-emerald-500 via-emerald-600 to-emerald-700">
+      <div className="min-h-full flex flex-col">
+        <div className="relative px-6 pt-8 pb-6 text-center text-white">
+          <div className="absolute -left-10 top-10 h-32 w-32 rounded-full bg-white/10" />
+          <div className="absolute -right-8 top-36 h-24 w-24 rounded-full bg-amber-300/25" />
+          <div className="relative mx-auto w-fit bob"><Monster stage={3} mood="happy" size={150} /></div>
+          <h1 className="relative font-display text-[40px] font-semibold leading-none mt-2">Oil Monster</h1>
+          <p className="relative mt-2 text-[15px] font-semibold text-emerald-50">Recycle used cooking oil, earn rewards and grow your monster.</p>
+        </div>
+        <div className="flex-1 rounded-t-[32px] bg-[#f5fbf6] px-5 pt-6 pb-8">
+          {mode === 'forgot' ? <ResetFlow initialEmail={email} onBack={em => { setEmail(em); setPw(''); setErr(''); setMode('login'); }} /> : <>
+          <button onClick={demo} disabled={!!busy}
+            className="w-full min-h-[56px] rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[.98] transition text-amber-950 font-display text-xl font-semibold flex items-center justify-center gap-2 shadow-md disabled:opacity-70">
+            <Zap size={22} />{busy === 'demo' ? 'Loading demo…' : 'Quick Demo Login'}
+          </button>
+          <p className="mt-1.5 text-center text-xs font-bold text-slate-500">For judges: jump straight in with a sample profile.</p>
+
+          <div className="my-5 flex items-center gap-3 text-xs font-extrabold text-slate-400"><span className="h-px flex-1 bg-slate-200" />or use your email<span className="h-px flex-1 bg-slate-200" /></div>
+
+          <div className="grid grid-cols-2 rounded-2xl bg-emerald-100 p-1">
+            {[['login', 'Log In'], ['signup', 'Sign Up']].map(([k, l]) => (
+              <button key={k} type="button" onClick={() => { setMode(k); setErr(''); }} aria-pressed={mode === k}
+                className={`min-h-[44px] rounded-xl text-sm font-extrabold transition ${mode === k ? 'bg-white text-emerald-800 shadow' : 'text-emerald-700'}`}>{l}</button>
+            ))}
+          </div>
+
+          <form onSubmit={submit} noValidate className="mt-4 space-y-3">
+            {mode === 'signup' && (
+              <div>
+                <label htmlFor="su-name" className="mb-1 block text-xs font-extrabold text-slate-600">Name</label>
+                <div className="relative"><User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input id="su-name" autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" className={field} /></div>
+              </div>
+            )}
+            <div>
+              <label htmlFor="li-email" className="mb-1 block text-xs font-extrabold text-slate-600">Email</label>
+              <div className="relative"><Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input id="li-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className={field} /></div>
+            </div>
+            <div>
+              <label htmlFor="li-pass" className="mb-1 block text-xs font-extrabold text-slate-600">Password</label>
+              <div className="relative"><KeyRound size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input id="li-pass" type={show ? 'text' : 'password'} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={pw} onChange={e => setPw(e.target.value)} placeholder={mode === 'signup' ? 'At least 6 characters' : 'Your password'} className={field + ' pr-12'} />
+                <button type="button" onClick={() => setShow(v => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1 top-1/2 -translate-y-1/2 h-11 w-11 grid place-items-center rounded-xl text-slate-400 hover:text-emerald-700">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+              </div>
+            </div>
+            {mode === 'login' && <div className="text-right -mt-1"><button type="button" onClick={() => { setErr(''); setMode('forgot'); }} className="min-h-[40px] px-1 text-sm font-extrabold text-emerald-700 hover:underline">Forgot password?</button></div>}
+            {err && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-700">{err}</p>}
+            <button type="submit" disabled={!!busy} className="w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-base disabled:opacity-70">
+              {busy === 'form' ? 'Please wait…' : mode === 'login' ? 'Log In' : 'Create my account'}
+            </button>
+          </form>
+          </>}
+          <p className="mt-4 text-center text-[11px] font-semibold text-slate-400">Prototype only: no real accounts are created and nothing is sent anywhere.</p>
+          <button onClick={onReset} className="mx-auto mt-1 block min-h-[44px] px-3 text-xs font-extrabold text-slate-500 underline decoration-dotted">Reset demo progress</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Evolution({ from, to, onClose }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setShown(true), 900); return () => clearTimeout(t); }, []);
+  return (
+    <div className="absolute inset-0 z-50 bg-gradient-to-b from-emerald-900 to-emerald-950 text-white overflow-y-auto noscroll fade" role="dialog" aria-label="Evolution">
+     <div className="relative min-h-full flex flex-col items-center justify-center px-6 py-10 overflow-hidden">
+      <div className="absolute h-[560px] w-[560px] opacity-25" style={{ background: 'repeating-conic-gradient(#fde68a 0 10deg, transparent 10deg 20deg)', animation: 'ray 18s linear infinite', borderRadius: '50%' }} />
+      {[...Array(14)].map((_, k) => <span key={k} className="absolute h-2.5 w-2.5 rounded-full" style={{ left: (8 + k * 6.3) + '%', bottom: '18%', background: k % 2 ? '#fde047' : '#6ee7b7', animation: `rise ${1.6 + (k % 4) * 0.4}s ${k * 0.12}s ease-out infinite` }} />)}
+      <p className="relative font-display text-4xl font-semibold text-amber-300">Evolution!</p>
+      <div className="relative mt-4 h-[240px] w-[240px] grid place-items-center">
+        {!shown ? <div className="shrink"><Monster stage={from} /></div> : <div className="pop"><Monster stage={to} mood="wow" /></div>}
+      </div>
+      {shown && (
+        <div className="relative text-center pop">
+          <p className="text-sm font-bold text-emerald-200">{STAGES[from].name} evolved into</p>
+          <p className="font-display text-3xl font-semibold">{STAGES[to].name}</p>
+          <p className="mt-1 text-xs font-bold text-emerald-200">Stage {to + 1} of 6{STAGES[to + 1] ? ` · next at ${STAGES[to + 1].min} pts` : ' · final form'}</p>
+          <button onClick={onClose} className="mt-6 min-h-[50px] px-8 rounded-2xl bg-amber-400 text-amber-950 font-display text-lg font-semibold">Awesome!</button>
+        </div>
+      )}
+     </div>
+    </div>
+  );
+}
+
+function FactPopup({ fact, points, onClose }) {
+  return (
+    <div className="absolute inset-0 z-40 flex items-center justify-center p-6" role="dialog" aria-label="Did you know">
+      <div className="absolute inset-0 bg-emerald-950/50 fade" onClick={onClose} />
+      <div className="pop relative w-full max-h-full overflow-y-auto noscroll rounded-[28px] bg-white p-6 text-center shadow-2xl">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-100 text-amber-600"><Lightbulb size={28} /></span>
+        <p className="mt-3 font-display text-2xl font-semibold text-emerald-950">Did you know?</p>
+        <p className="mt-2 text-[15px] font-semibold text-slate-600 leading-relaxed">{fact}</p>
+        {points && <p className="mt-3 text-sm font-extrabold text-emerald-600">+{points} pts added · streak extended</p>}
+        <button onClick={onClose} className="mt-5 w-full min-h-[50px] rounded-2xl bg-emerald-600 text-white font-extrabold">Nice!</button>
+      </div>
+    </div>
+  );
+}
+
+function DonationSheet({ d, onClose }) {
+  const L = locById(d.loc);
+  return (
+    <Sheet onClose={onClose} label="Donation details">
+      <p className="text-xs font-extrabold text-emerald-600">Drop-off · {fmtDate(d.date)}</p>
+      <h2 className="font-display text-2xl font-semibold text-emerald-950 pr-10">{L.name}</h2>
+      <p className="text-sm text-slate-500 font-semibold">{L.address}</p>
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        {[['Volume', d.liters.toFixed(1) + ' L', Droplets], ['Grade', d.grade, Award], ['Points', '+' + d.points, Star]].map(([k, v, I]) => (
+          <div key={k} className="rounded-2xl bg-slate-50 p-3 text-center"><I size={18} className="mx-auto text-amber-500" /><p className="font-display text-xl font-semibold text-emerald-950 mt-1">{v}</p><p className="text-[11px] font-bold text-slate-500">{k}</p></div>
+        ))}
+      </div>
+      <div className="mt-3 rounded-2xl bg-sky-50 p-3 text-sm font-semibold text-sky-900 flex gap-2"><Waves size={18} className="shrink-0 text-sky-500" />Protected an estimated {(d.liters * IMPACT.water).toLocaleString('en-MY')} L of water and made ~{(d.liters * IMPACT.biodiesel).toFixed(1)} L of {L.path.toLowerCase()} feedstock.</div>
+      <div className="mt-3 rounded-3xl bg-gradient-to-br from-amber-100 to-amber-50 p-4">
+        <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-700"><Lightbulb size={14} />Eco-knowledge</p>
+        <p className="mt-1 text-sm font-semibold text-amber-950">{d.tip || TIPS[d.loc]}</p>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ---------------- App ---------------- */
+const NAV = [
+  { k: 'home', l: 'Dashboard', i: House },
+  { k: 'map', l: 'Locations', i: MapPin },
+  { k: 'board', l: 'Leaderboard', i: Trophy },
+  { k: 'rewards', l: 'Rewards', i: Gift },
+  { k: 'learn', l: 'Learn', i: BookOpen },
+];
+
+function App({ initial }) {
+  const [s, setS] = useState(() => ({ ...DEFAULT, ...(initial || {}) }));
+  const ref = useRef(s); ref.current = s;
+  const [scan, setScan] = useState(null);
+  const [loc, setLoc] = useState(null);
+  const [donation, setDonation] = useState(null);
+  const [evo, setEvo] = useState(null);
+  const [fact, setFact] = useState(null);
+  const [toast, setToast] = useState(null);
+  const scroller = useRef();
+
+  useEffect(() => { scroller.current && (scroller.current.scrollTop = 0); }, [s.tab]);
+
+  const showToast = t => { setToast({ t, k: Date.now() }); };
+  const setTab = tab => setS(x => ({ ...x, tab }));
+
+  const award = (pts, patch = {}) => {
+    const cur = ref.current;
+    const before = stageOf(cur.lifetime), after = stageOf(cur.lifetime + pts);
+    const rd = {};
+    ['neighborhood', 'city'].forEach(b => { rd[b] = rankIn(b, cur.lifetime) - rankIn(b, cur.lifetime + pts); });
+    setS(x => ({ ...x, ...patch, lifetime: x.lifetime + pts, spendable: x.spendable + pts, rankDelta: rd }));
+    return after > before ? { from: before, to: after } : null;
+  };
+
+  const confirmScan = r => {
+    const cur = ref.current;
+    const d = { id: 'd' + Date.now(), date: todayStr(), loc: r.loc, liters: r.liters, points: r.points, grade: r.grade, tip: pick(FACTS) };
+    const e = award(r.points, { liters: Math.round((cur.liters + r.liters) * 10) / 10, streak: cur.streak + 1, donations: [d, ...cur.donations] });
+    setScan(null); setLoc(null);
+    const f = { text: pick(FACTS.filter(x => x !== d.tip)), points: r.points };
+    if (e) { setEvo({ ...e, then: f }); } else setFact(f);
+  };
+
+  const redeem = (r, code) => {
+    setS(x => ({ ...x, spendable: x.spendable - r.cost, redeemed: [{ reward: r.id, code, date: todayStr() }, ...x.redeemed] }));
+    showToast(`−${r.cost} pts · ${r.name}`);
+  };
+
+  const finishQuiz = score => {
+    const bonus = 30 + score * 20;
+    const e = award(bonus, { quiz: { score, bonus } });
+    showToast(`Quiz bonus +${bonus} pts!`);
+    if (e) setEvo({ ...e, then: null });
+  };
+
+  const openScan = (preset, mode = 'qr') => setScan({ preset: preset || null, mode });
+  const findKiosk = () => {
+    const near = [...LOCATIONS].filter(l => l.open && l.cap < 90).sort((a, b) => a.km - b.km)[0];
+    setScan(null); setS(x => ({ ...x, tab: 'map' })); setLoc(near);
+  };
+  const closeAll = () => { setScan(null); setLoc(null); setDonation(null); setEvo(null); setFact(null); };
+  const login = user => { closeAll(); setS(x => ({ ...x, authed: true, user, tab: 'home' })); showToast(`Welcome, ${user.name.split(' ')[0]}!`); };
+  const logout = () => { closeAll(); setS(x => ({ ...x, authed: false })); };
+  const resetDemo = () => { setS({ ...DEFAULT }); showToast('Demo progress reset'); };
+
+  if (!s.authed) return (
+    <div className="phone relative bg-[#f5fbf6] h-[100dvh] sm:h-[min(820px,calc(100dvh-96px))] sm:min-h-[560px] sm:rounded-[40px] sm:border-[10px] sm:border-emerald-950 overflow-hidden sm:shadow-2xl">
+      <Login onLogin={login} onReset={resetDemo} />
+      {toast && <div key={toast.k} onAnimationEnd={() => setToast(null)} className="absolute left-1/2 top-[72px] z-50 rounded-full bg-emerald-950 text-white px-4 py-2 text-sm font-extrabold shadow-xl whitespace-nowrap" style={{ animation: 'toast 2.6s ease both' }}>{toast.t}</div>}
+    </div>
+  );
+
+  return (
+    <div className="phone relative bg-[#f5fbf6] h-[100dvh] sm:h-[min(820px,calc(100dvh-96px))] sm:min-h-[560px] sm:rounded-[40px] sm:border-[10px] sm:border-emerald-950 overflow-hidden flex flex-col sm:shadow-2xl">
+      <div ref={scroller} className="flex-1 overflow-y-auto noscroll">
+        {s.tab === 'home' && <Dashboard s={s} openScan={() => openScan()} openCheck={() => openScan(null, 'check')} openDonation={setDonation} logout={logout} />}
+        {s.tab === 'map' && <Locations openLoc={setLoc} selected={loc?.id} />}
+        {s.tab === 'board' && <Leaderboard s={s} />}
+        {s.tab === 'rewards' && <Rewards s={s} redeem={redeem} />}
+        {s.tab === 'learn' && <Learn s={s} finishQuiz={finishQuiz} />}
+      </div>
+
+      {/* FAB */}
+      <button onClick={() => openScan()} aria-label="Scan kiosk QR"
+        className="fab absolute right-4 bottom-[86px] z-20 h-14 w-14 grid place-items-center rounded-full bg-emerald-600 text-white shadow-xl hover:bg-emerald-500">
+        <ScanLine size={26} />
+      </button>
+
+      {/* Bottom nav */}
+      <nav className="relative z-20 bg-white border-t border-emerald-100 grid grid-cols-5 px-1 pt-1.5 pb-[max(10px,env(safe-area-inset-bottom))]">
+        {NAV.map(n => {
+          const on = s.tab === n.k;
+          return (
+            <button key={n.k} onClick={() => setTab(n.k)} aria-current={on ? 'page' : undefined}
+              className={`min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-extrabold transition ${on ? 'text-emerald-700' : 'text-slate-400 hover:text-emerald-600'}`}>
+              <span className={`grid h-8 w-12 place-items-center rounded-full transition ${on ? 'bg-emerald-100' : ''}`}><n.i size={20} strokeWidth={on ? 2.6 : 2} /></span>
+              {n.l}
+            </button>
+          );
+        })}
+      </nav>
+
+      {toast && <div key={toast.k} onAnimationEnd={() => setToast(null)} className="absolute left-1/2 top-[72px] z-50 rounded-full bg-emerald-950 text-white px-4 py-2 text-sm font-extrabold shadow-xl whitespace-nowrap" style={{ animation: 'toast 2.6s ease both' }}>{toast.t}</div>}
+      {loc && !scan && <LocationSheet loc={loc} onClose={() => setLoc(null)} openScan={() => openScan(loc)} />}
+      {donation && <DonationSheet d={donation} onClose={() => setDonation(null)} />}
+      {scan && <Scanner s={s} mode={scan.mode} presetLoc={scan.preset} onClose={() => setScan(null)} onConfirm={confirmScan} onFindKiosk={findKiosk} />}
+      {evo && <Evolution from={evo.from} to={evo.to} onClose={() => { const t = evo.then; setEvo(null); if (t) setFact(t); }} />}
+      {fact && <FactPopup fact={fact.text} points={fact.points} onClose={() => setFact(null)} />}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
